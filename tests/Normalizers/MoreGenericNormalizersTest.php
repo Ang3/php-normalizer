@@ -92,7 +92,7 @@ final class MoreGenericNormalizersTest extends TestCase
 
         // ascii
         yield 'ascii' => [AsciiNormalizer::class, 'Élodie Œuvre – Łódź', [], 'Elodie OEuvre - Lodz'];
-        yield 'ascii remaining replaced' => [AsciiNormalizer::class, 'Prix 10 € 日本', ['remaining' => 'replace'], 'Prix 10 EUR ??'];
+        yield 'ascii remaining replaced' => [AsciiNormalizer::class, "Prix 10 € \u{E000}\u{10FFFD}", ['remaining' => 'replace'], 'Prix 10 EUR ??'];
 
         // keep characters
         yield 'keep digits' => [KeepCharactersNormalizer::class, 'N° 12-345 B', ['keep' => 'digits'], '12345'];
