@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-PHP Normalizer (`ang3/php-normalizer`), namespace `Ang3\Component\Normalizer\`: the core of the normalizers: contracts, options schemas, text helpers and the generic normalizers. It has no dependency. Requires PHP >= 8.2.
+PHP Normalizer (`ang3/php-normalizer`), namespace `Ang3\Component\Normalizer\`: the core of the normalizers: contracts, text helpers and the generic normalizers, built on symfony/string, egulias/email-validator and globalcitizen/php-iban. Requires PHP >= 8.2.
 
 Normalizers of dirty values: contracts, declarative options, text cleaning and generic normalizers (text, numbers, dates, booleans, emails, IBAN, BIC, URL, UUID, JSON...).
 
@@ -55,5 +55,5 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and every PR: `test
 - `.php-cs-fixer.dist.php` applies `@Symfony` rules plus a required license header on every file; run `bin/fix-code` rather than hand-formatting.
 - `phpstan.neon` runs at `level: max` against `src/` only, with `treatPhpDocTypesAsCertain: false`.
 - Stay compatible with PHP 8.2 (no typed class constants, readonly anonymous classes, property hooks...): the Docker image runs PHP 8.2.
-- No new Composer dependency nor mandatory PHP extension.
+- Rely on maintained libraries rather than reimplementing (symfony/string, egulias/email-validator, globalcitizen/php-iban); a new dependency must be maintained, widely used and justified. No mandatory PHP extension.
 - The library is not released yet: prefer a clean design over backward compatibility.

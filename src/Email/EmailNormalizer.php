@@ -13,14 +13,17 @@ use Ang3\Component\Normalizer\AbstractNormalizer;
 use Ang3\Component\Normalizer\Multiple;
 use Ang3\Component\Normalizer\OnInvalid;
 use Ang3\Component\Normalizer\Text\StringHelper;
+use Egulias\EmailValidator\EmailValidator;
+use Egulias\EmailValidator\Validation\NoRFCWarningsValidation;
 
 /**
  * Cleans and validates email addresses.
  *
  * Dirty values are cleaned first: Unicode spaces and invisible characters, "mailto:" prefixes, display names
- * ("John Doe <john@example.com>"), surrounding brackets, quotes and punctuation. The validation relies on PHP's
- * filter (no DNS lookup: a network call per value has no place in a bulk normalization); internationalized domains are checked
- * through their ASCII form when ext-intl is loaded.
+ * ("John Doe <john@example.com>"), surrounding brackets, quotes and punctuation. The validation relies on
+ * egulias/email-validator, against the RFCs, without warnings: quoted local parts, IP literals and domains without dot
+ * ("john@localhost") are rejected. There is no DNS lookup: a network call per value has no place in a bulk
+ * normalization.
  *
  * - $lowercase: "all" (default), "domain" (the local part is kept) or "none";
  * - $multiple: what to do with several addresses in a value (e.g. "a@x.com; b@y.com"): "error" (default), "first" or
@@ -31,6 +34,8 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  */
 final class EmailNormalizer extends AbstractNormalizer
 {
+    private readonly EmailValidator $validator;
+
     /**
      * @param list<string> $separators
      */
@@ -42,6 +47,7 @@ final class EmailNormalizer extends AbstractNormalizer
         private readonly OnInvalid $onInvalid = OnInvalid::Error,
     ) {
         self::assertStringList('separators', $separators);
+        $this->validator = new EmailValidator();
     }
 
     public function normalize(mixed $value): mixed
@@ -137,26 +143,11 @@ final class EmailNormalizer extends AbstractNormalizer
 
     private function isValid(string $address, bool $allowUnicode): bool
     {
-        $at = strrpos($address, '@');
-
-        if (false === $at) {
+        if (!$allowUnicode && 1 === preg_match('/[^\x00-\x7F]/', $address)) {
             return false;
         }
 
-        $domain = substr($address, $at + 1);
-
-        // Internationalized domain: validated through its ASCII form
-        if ($allowUnicode && 1 === preg_match('/[^\x00-\x7F]/', $domain) && \function_exists('idn_to_ascii')) {
-            $ascii = idn_to_ascii($domain, \IDNA_DEFAULT, \INTL_IDNA_VARIANT_UTS46);
-
-            if (false === $ascii) {
-                return false;
-            }
-
-            $address = substr($address, 0, $at).'@'.$ascii;
-        }
-
-        return false !== filter_var($address, \FILTER_VALIDATE_EMAIL, $allowUnicode ? \FILTER_FLAG_EMAIL_UNICODE : 0);
+        return $this->validator->isValid($address, new NoRFCWarningsValidation());
     }
 
     private function reject(mixed $value, string $cleaned, string $expected): mixed

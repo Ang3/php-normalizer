@@ -2,7 +2,8 @@
 
 > 🇬🇧 [English version](../en/normalizers.md) · [← Cookbook](index.md)
 
-Le paquet fournit des normaliseurs génériques, sans dépendance. Chacun vit dans son propre namespace avec ses enums (par
+Le paquet fournit les normaliseurs génériques, construits sur des bibliothèques maintenues quand elles existent
+(symfony/string, egulias/email-validator, globalcitizen/php-iban). Chacun vit dans son propre namespace avec ses enums (par
 exemple `Ang3\Component\Normalizer\Number\NumberNormalizer` et `Number\Rounding`) et reçoit ses paramètres dans son
 constructeur : `new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma)`. Les valeurs des enums sont données dans les
 descriptions.
@@ -206,12 +207,14 @@ new DateNormalizer(spreadsheetSerial: SpreadsheetSystem::Windows);
 ## EmailNormalizer
 
 Retire les décorations (`mailto:`, nom affiché `John Doe <john@example.com>`, chevrons, guillemets, ponctuation, espaces
-Unicode) et valide avec le filtre de PHP. Aucune vérification DNS : un appel réseau par valeur n'a pas sa place dans une normalisation de masse.
+Unicode) et valide selon les RFC avec egulias/email-validator, sans avertissement : les parties locales entre guillemets,
+les adresses IP et les domaines sans point (`john@localhost`) sont rejetés. Aucune vérification DNS : un appel réseau par
+valeur n'a pas sa place dans une normalisation de masse.
 
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
 | `$lowercase` | `EmailLowercase` | `EmailLowercase::All` | `all`, `domain` (la partie locale est conservée) ou `none`. |
-| `$allowUnicode` | `bool` | `true` | Accepter les adresses internationalisées (domaines contrôlés en ASCII avec ext-intl). |
+| `$allowUnicode` | `bool` | `true` | Accepter les adresses internationalisées (`élodie@exämple.fr`). |
 | `$multiple` | `Multiple` | `Multiple::Error` | Plusieurs adresses dans une valeur : `error`, `first` ou `list` (renvoie une liste). |
 | `$separators` | `list<string>` | `[';', ',', ' ', '|']` | Séparateurs entre plusieurs adresses. |
 | `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass` (la valeur nettoyée). |
@@ -220,9 +223,8 @@ Erreurs : `invalid_email`.
 
 ## IbanNormalizer
 
-Nettoie (espaces, tirets, points, préfixe `IBAN`, casse) et contrôle ce qui ne change jamais (ISO 13616) : la structure et
-la clé de contrôle (modulo 97, calculée sans extension). La longueur de chaque pays suit le registre SWIFT, qui évolue :
-contrôlez-la avec la contrainte `Iban` de symfony/validator.
+Nettoie (espaces, tirets, points, préfixe `IBAN`, casse) et valide selon le registre IBAN de SWIFT maintenu par
+globalcitizen/php-iban : le pays, la longueur et le format de chaque pays, et la clé de contrôle.
 
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
@@ -230,7 +232,9 @@ contrôlez-la avec la contrainte `Iban` de symfony/validator.
 | `$format` | `IbanFormat` | `IbanFormat::Compact` | `compact` ou `print` (groupes de quatre caractères). |
 | `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass` (la valeur nettoyée). |
 
-Erreurs : `invalid_iban`, avec le motif (`reason` : `structure`, `country_not_accepted` ou `check_digits`) et le `country` dans les détails.
+Erreurs : `invalid_iban`, avec le `country` et le motif `reason` dans les détails : `structure`, `unknown_country`,
+`country_not_accepted`, `registry` (longueur ou format du pays) ou `check_digits`. Pour les deux derniers, `suggestions`
+liste les IBAN qu'un caractère mal saisi donnerait (par exemple une lettre `O` pour un zéro), pour aider à corriger la valeur.
 
 ## BicNormalizer
 
@@ -309,7 +313,8 @@ valeurs entières).
 
 ## AsciiNormalizer
 
-Translittère en ASCII : accents retirés (`Élodie Œuvre` → `Elodie OEuvre`), ponctuation typographique normalisée.
+Translittère en ASCII avec symfony/string (`Élodie Œuvre` → `Elodie OEuvre`, `ß` → `ss`, `€` → `EUR`), ponctuation
+typographique normalisée. Avec ext-intl, les écritures non latines sont aussi translittérées (`Москва` → `Moskva`).
 
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
@@ -343,8 +348,7 @@ Erreurs : `invalid_json`.
 
 ## Autres normaliseurs
 
-Les normaliseurs de ce paquet sont sans dépendance et reposent sur des algorithmes ou des formats qui ne changent pas dans
-le temps. Ce qui nécessite une bibliothèque ou des données qui évoluent est fourni par des paquets séparés :
+Ce qui nécessite des bibliothèques plus lourdes ou des données qui évoluent est fourni par des paquets séparés :
 
 | Paquet                               | Fournit                                                                         |
 |--------------------------------------|---------------------------------------------------------------------------------|
@@ -353,9 +357,8 @@ le temps. Ce qui nécessite une bibliothèque ou des données qui évoluent est 
 | `ang3/php-money-normalizer`          | Montants avec leur devise, fiduciaire ou crypto (moneyphp/money)                |
 | `ang3/php-person-name-normalizer`    | Noms de personnes : civilité, prénom, nom (dictionnaires de noms)               |
 
-Les normaliseurs **nettoient et normalisent** ; valider selon des référentiels maintenus (registre IBAN, ISBN…) est le
-rôle d'un validateur comme symfony/validator. Par exemple pour un IBAN : `IbanNormalizer` (nettoyage, format), puis la contrainte
-`Iban`.
+Les normaliseurs **nettoient et normalisent** ; valider selon d'autres référentiels (ISBN, numéros de carte, règles
+métier…) est le rôle d'un validateur comme symfony/validator.
 
 ## Données sales
 

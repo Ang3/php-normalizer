@@ -76,5 +76,6 @@ final class PostalCodeNormalizer extends AbstractNormalizer
 | `assertRegex()`, `assertTimezone()`                        | Check a regular expression or a timezone parameter.                  |
 
 `StringHelper` (static) cleans text: `normalizeSpaces()` (Unicode spaces to spaces, invisible characters removed),
-`normalizePunctuation()` (typographic quotes, dashes, minus signs), `removeAccents()`, `isUtf8()`, `convertToUtf8()`,
+`normalizePunctuation()` (typographic quotes, dashes, minus signs), `removeAccents()`, `toAscii()` (symfony/string),
+`isUtf8()`, `convertToUtf8()`,
 `stripInvalidUtf8()`, and multibyte `upper()`, `lower()`, `capitalize()`, `title()`.

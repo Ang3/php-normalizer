@@ -16,8 +16,8 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  * Transliterates a text value to ASCII, e.g. for codes or for systems not supporting accents ("Élodie Œuvre" →
  * "Elodie OEuvre").
  *
- * Accents are removed (with ext-intl when loaded, else with a table of Latin characters) and typographic punctuation is
- * normalized; $remaining decides what happens to the characters still not ASCII: "remove" (default), "replace" (by
+ * The transliteration relies on symfony/string (with ext-intl, it covers the non-Latin scripts too) and typographic
+ * punctuation is normalized; $remaining decides what happens to the characters still not ASCII: "remove" (default), "replace" (by
  * $replacement) or "keep". Null is returned unchanged.
  */
 final class AsciiNormalizer extends AbstractNormalizer
@@ -34,12 +34,12 @@ final class AsciiNormalizer extends AbstractNormalizer
             return null;
         }
 
-        $string = StringHelper::removeAccents(StringHelper::normalizePunctuation(StringHelper::normalizeSpaces($this->stringify($value))));
+        $string = StringHelper::normalizePunctuation(StringHelper::normalizeSpaces($this->stringify($value)));
 
-        return match ($this->remaining) {
-            RemainingCharacters::Keep => $string,
-            RemainingCharacters::Replace => preg_replace('/[^\x00-\x7F]/u', $this->replacement, $string) ?? $string,
-            default => preg_replace('/[^\x00-\x7F]/u', '', $string) ?? $string,
-        };
+        return StringHelper::toAscii($string, match ($this->remaining) {
+            RemainingCharacters::Keep => static fn (string $character): string => $character,
+            RemainingCharacters::Replace => fn (): string => $this->replacement,
+            RemainingCharacters::Remove => null,
+        });
     }
 }

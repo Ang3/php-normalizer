@@ -92,7 +92,7 @@ final class MoreGenericNormalizersTest extends TestCase
 
         // ascii
         yield 'ascii' => [AsciiNormalizer::class, 'Élodie Œuvre – Łódź', [], 'Elodie OEuvre - Lodz'];
-        yield 'ascii remaining replaced' => [AsciiNormalizer::class, 'Prix 10 € 日本', ['remaining' => 'replace'], 'Prix 10 ? ??'];
+        yield 'ascii remaining replaced' => [AsciiNormalizer::class, 'Prix 10 € 日本', ['remaining' => 'replace'], 'Prix 10 EUR ??'];
 
         // keep characters
         yield 'keep digits' => [KeepCharactersNormalizer::class, 'N° 12-345 B', ['keep' => 'digits'], '12345'];
@@ -150,10 +150,29 @@ final class MoreGenericNormalizersTest extends TestCase
         }
     }
 
-    public function testIbanCheckDigits(): void
+    public function testIbanRegistryAndSuggestions(): void
     {
-        self::assertTrue(IbanNormalizer::hasValidCheckDigits('GB82WEST12345698765432'));
-        self::assertFalse(IbanNormalizer::hasValidCheckDigits('GB82WEST12345698765433'));
+        $normalizer = new IbanNormalizer();
+
+        self::assertSame('GB82WEST12345698765432', $normalizer->normalize('gb82 west 1234 5698 7654 32'));
+
+        foreach (['FR763000600001123456789018' => 'registry', 'XX7630006000011234567890189' => 'unknown_country', 'GB82WEST12345698765433' => 'check_digits', 'FR76 3000' => 'structure'] as $iban => $reason) {
+            try {
+                $normalizer->normalize($iban);
+                self::fail(sprintf('"%s" was expected to be invalid.', $iban));
+            } catch (NormalizationException $exception) {
+                self::assertSame($reason, $exception->reason(), $iban);
+            }
+        }
+
+        try {
+            // A letter O typed for a zero
+            $normalizer->normalize('FR763OOO6000011234567890189');
+            self::fail('An exception was expected.');
+        } catch (NormalizationException $exception) {
+            self::assertSame('registry', $exception->reason());
+            self::assertStringContainsString('FR7630006000011234567890189', (string) $exception->details()['suggestions']);
+        }
     }
 
     public function testInvalidOptions(): void

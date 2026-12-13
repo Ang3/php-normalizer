@@ -2,7 +2,8 @@
 
 > 🇫🇷 [Version française](../fr/normalizers.md) · [← Cookbook](index.md)
 
-The package ships generic, dependency-free normalizers. Each one lives in its own namespace with its enums (e.g.
+The package ships the generic normalizers, built on maintained libraries where they exist (symfony/string,
+egulias/email-validator, globalcitizen/php-iban). Each one lives in its own namespace with its enums (e.g.
 `Ang3\Component\Normalizer\Number\NumberNormalizer` and `Number\Rounding`) and receives its parameters in its constructor:
 `new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma)`. The values of the enums are given in the descriptions.
 
@@ -203,12 +204,14 @@ new DateNormalizer(spreadsheetSerial: SpreadsheetSystem::Windows);
 ## EmailNormalizer
 
 Cleans the decorations (`mailto:`, display name `John Doe <john@example.com>`, brackets, quotes, punctuation, Unicode
-spaces) and validates with PHP's filter. No DNS lookup: a network call per value has no place in a bulk normalization.
+spaces) and validates against the RFCs with egulias/email-validator, without warnings: quoted local parts, IP literals and
+domains without dot (`john@localhost`) are rejected. No DNS lookup: a network call per value has no place in a bulk
+normalization.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `$lowercase` | `EmailLowercase` | `EmailLowercase::All` | `all`, `domain` (the local part is kept) or `none`. |
-| `$allowUnicode` | `bool` | `true` | Accept internationalized addresses (domains checked in ASCII with ext-intl). |
+| `$allowUnicode` | `bool` | `true` | Accept internationalized addresses (`élodie@exämple.fr`). |
 | `$multiple` | `Multiple` | `Multiple::Error` | Several addresses in a value: `error`, `first` or `list` (returns a list). |
 | `$separators` | `list<string>` | `[';', ',', ' ', '|']` | Separators between several addresses. |
 | `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` or `pass` (the cleaned value). |
@@ -217,9 +220,8 @@ Errors: `invalid_email`.
 
 ## IbanNormalizer
 
-Cleans (spaces, dashes, dots, `IBAN` prefix, case) and checks what never changes (ISO 13616): the structure and the check
-digits (modulo 97, computed without extension). The length of each country follows the SWIFT registry, which evolves:
-check it with the `Iban` constraint of symfony/validator.
+Cleans (spaces, dashes, dots, `IBAN` prefix, case) and validates against the SWIFT IBAN registry maintained by
+globalcitizen/php-iban: the country, the length and the format of each country, and the check digits.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -227,7 +229,9 @@ check it with the `Iban` constraint of symfony/validator.
 | `$format` | `IbanFormat` | `IbanFormat::Compact` | `compact` or `print` (groups of four characters). |
 | `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` or `pass` (the cleaned value). |
 
-Errors: `invalid_iban`, with the `reason` (`structure`, `country_not_accepted` or `check_digits`) and the `country` in the details.
+Errors: `invalid_iban`, with the `country` and the `reason` in the details: `structure`, `unknown_country`,
+`country_not_accepted`, `registry` (length or format of the country) or `check_digits`. For the last two, `suggestions`
+lists the IBANs a mistyped character would give (e.g. a letter `O` for a zero), to help fix the value.
 
 ## BicNormalizer
 
@@ -305,7 +309,8 @@ Replaces substrings, in order, without regular expression (`RegexReplaceNormaliz
 
 ## AsciiNormalizer
 
-Transliterates to ASCII: accents removed (`Élodie Œuvre` → `Elodie OEuvre`), typographic punctuation normalized.
+Transliterates to ASCII with symfony/string (`Élodie Œuvre` → `Elodie OEuvre`, `ß` → `ss`, `€` → `EUR`), typographic
+punctuation normalized. With ext-intl, the non-Latin scripts are transliterated too (`Москва` → `Moskva`).
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -339,8 +344,7 @@ Errors: `invalid_json`.
 
 ## Other normalizers
 
-The normalizers of this package are dependency-free and rely on algorithms or formats which do not change over time.
-What needs a library or data evolving over time is provided by separate packages:
+What needs heavier libraries or data evolving over time is provided by separate packages:
 
 | Package                              | Provides                                                                      |
 |--------------------------------------|-------------------------------------------------------------------------------|
@@ -349,8 +353,8 @@ What needs a library or data evolving over time is provided by separate packages
 | `ang3/php-money-normalizer`          | Amounts with their currency, fiat or crypto (moneyphp/money)                  |
 | `ang3/php-person-name-normalizer`    | Person names: title, first name, last name (name dictionaries)                |
 
-The normalizers **clean and normalize**; validating against maintained references (the IBAN registry, ISBN...) is the job
-of a validator such as symfony/validator. E.g. an IBAN: `IbanNormalizer` (cleaning, format), then the `Iban` constraint.
+The normalizers **clean and normalize**; validating against other references (ISBN, card numbers, business rules...) is
+the job of a validator such as symfony/validator.
 
 ## Dirty data
 

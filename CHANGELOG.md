@@ -16,7 +16,9 @@ First release.
 - Parameters given to the constructors as named arguments, with enums for the closed choices (`OnInvalid`, `Multiple`
   and one per normalizer), validated once (`InvalidParameterException`, with the path of the invalid item).
 - Errors: `NormalizationException` (stable code, normalizer class, value, reason and details), `UnsupportedValueException`.
-- Text cleaning: `StringHelper` (Unicode spaces, invisible characters, typographic punctuation, accents, encodings).
+- Text cleaning: `StringHelper` (Unicode spaces, invisible characters, typographic punctuation, accents, encodings),
+  with symfony/string for the case changes, the accents and the transliteration (`toAscii()`).
 - Generic normalizers, each in its own namespace: `Clean`, `Casing`, `Ascii`, `KeepCharacters`, `Truncate`, `Pad`,
   `Replace`, `Regex` (extract and replace), `Map`, `Split`, `Number`, `Boolean`, `Date`, `Email`, `Iban`, `Bic`, `Url`,
-  `Uuid`, `Json`, `Hash`.
+  `Uuid`, `Json`, `Hash`. The emails are validated with egulias/email-validator (RFCs, without warnings), the IBANs against
+  the SWIFT registry of globalcitizen/php-iban, with suggestions for mistyped characters.

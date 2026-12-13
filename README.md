@@ -1,6 +1,13 @@
 PHP Normalizer
 ==============
 
+[![CI](https://github.com/Ang3/php-normalizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ang3/php-normalizer/actions/workflows/ci.yml)
+[![PHP Version Require](https://poser.pugx.org/ang3/php-normalizer/require/php)](https://packagist.org/packages/ang3/php-normalizer)
+[![Latest Stable Version](https://poser.pugx.org/ang3/php-normalizer/v/stable)](https://packagist.org/packages/ang3/php-normalizer)
+[![Latest Unstable Version](https://poser.pugx.org/ang3/php-normalizer/v/unstable)](https://packagist.org/packages/ang3/php-normalizer)
+[![Total Downloads](https://poser.pugx.org/ang3/php-normalizer/downloads)](https://packagist.org/packages/ang3/php-normalizer)
+[![License](https://poser.pugx.org/ang3/php-normalizer/license)](https://packagist.org/packages/ang3/php-normalizer)
+
 Normalizers of **dirty values**: text, numbers, dates, booleans, emails, IBAN, BIC, URL, UUID, JSON... Each normalizer
 cleans, parses, validates and formats values, with its parameters given to its constructor.
 
@@ -10,7 +17,8 @@ cleans, parses, validates and formats values, with its parameters given to its c
 - **Typed parameters**: named arguments and enums, validated once by the constructor.
 - **Structured errors**: a stable code, a reason and details, to report or translate.
 - **Constant memory**: immutable normalizers, for millions of values.
-- **No dependency.**
+- **Maintained foundations**: symfony/string (Unicode, transliteration), egulias/email-validator (RFC validation),
+  globalcitizen/php-iban (SWIFT IBAN registry).
 
 Installation
 ------------
@@ -19,7 +27,7 @@ Installation
 composer require ang3/php-normalizer
 ```
 
-Requires PHP >= 8.2. The `intl` extension improves the transliteration and the internationalized emails.
+Requires PHP >= 8.2. The `intl` extension extends the transliteration to the non-Latin scripts.
 
 Usage
 -----
