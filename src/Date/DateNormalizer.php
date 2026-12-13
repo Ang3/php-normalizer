@@ -145,7 +145,10 @@ final class DateNormalizer extends AbstractNormalizer
         $replacements = $this->replacements;
 
         if ([] !== $replacements) {
-            $string = str_ireplace(array_map('strval', array_keys($replacements)), array_map(static fn (mixed $target): string => \is_string($target) ? $target : '', array_values($replacements)), $string);
+            // Case-insensitive in any alphabet ("FÉVRIER" as "février")
+            foreach ($replacements as $search => $replacement) {
+                $string = preg_replace('/'.preg_quote((string) $search, '/').'/iu', str_replace(['\\', '$'], ['\\\\', '\\$'], $replacement), $string) ?? $string;
+            }
         }
 
         $formats = $this->formats;
@@ -179,7 +182,8 @@ final class DateNormalizer extends AbstractNormalizer
         $days = (int) floor($serial);
 
         // In the 1900 system, the serial 60 is the 29th of February 1900, which never existed (Lotus 1-2-3 legacy)
-        if ($serial < 1 || ('1900' === $system && 60 === $days)) {
+        // A serial below 1 (below 0 in the 1904 system) is a time only, without date
+        if ($serial < ('1904' === $system ? 0 : 1) || ('1900' === $system && 60 === $days)) {
             throw $this->invalid($value, 'invalid_date', 'The value is not a valid spreadsheet date.', ['expected' => 'spreadsheet serial ('.$system.')']);
         }
 
@@ -190,7 +194,11 @@ final class DateNormalizer extends AbstractNormalizer
         };
         $seconds = (int) round(($serial - $days) * 86400);
 
-        return (new \DateTimeImmutable($base, $timezone))->modify(sprintf('+%d days +%d seconds', $days, $seconds));
+        // The fraction is the time displayed by the spreadsheet: set as a time of day, it ignores the daylight saving changes
+        return (new \DateTimeImmutable($base, $timezone))
+            ->modify(sprintf('+%d days', $days))
+            ->setTime(intdiv($seconds, 3600) % 24, intdiv($seconds % 3600, 60), $seconds % 60)
+            ->modify(86400 === $seconds ? '+1 day' : '+0 day');
     }
 
     private function checkBounds(mixed $value, \DateTimeImmutable $date, \DateTimeZone $timezone): void

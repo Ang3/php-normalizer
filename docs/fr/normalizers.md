@@ -44,7 +44,7 @@ Convertit les scalaires et les objets `Stringable` en chaîne, puis les nettoie.
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
 | `$invalidUtf8` | `InvalidUtf8` | `InvalidUtf8::Convert` | Valeur qui n'est pas en UTF-8 valide : `convert` (depuis `$sourceEncoding`), `strip` (octets invalides retirés) ou `keep`. |
-| `$sourceEncoding` | `string` | `'Windows-1252'` | Encodage des valeurs invalides à convertir. |
+| `$sourceEncoding` | `string` | `'Windows-1252'` | Encodage des valeurs invalides à convertir, parmi `mb_list_encodings()` (contrôlé par le constructeur). |
 | `$trim` | `bool` | `true` | Retirer les espaces en début et fin. |
 | `$characters` | `string` | `" \t\n\r\0\x0B"` | Caractères retirés par `trim`. |
 | `$unicodeSpaces` | `bool` | `true` | Remplacer les espaces Unicode (insécable, fine…) par des espaces simples et retirer les caractères invisibles (largeur nulle, BOM, trait d'union conditionnel). |
@@ -126,7 +126,7 @@ par un flottant** : `"19,99"` avec 2 unités mineures donne toujours `1999`.
 | `$allowTrailingMinus` | `bool` | `true` | Accepter `12-` (négatif). |
 | `$allowParentheses` | `bool` | `true` | Accepter `(12)` (négatif, notation comptable). |
 | `$allowNegative` | `bool` | `true` | Refuser les nombres négatifs si false. |
-| `$allowExponent` | `bool` | `false` | Accepter `1.5E3`. |
+| `$allowExponent` | `bool` | `false` | Accepter `1.5E3` (exposants de -400 à 400). |
 | `$inputScale` | `int` | `0` | Nombre de décimales implicites de l'entrée : avec 2, `"1999"` vaut 19,99. |
 | `$minorUnits` | `?int` | `null` | Renvoyer un entier en unités mineures : avec 2, `"19,99"` donne `1999`. |
 | `$precision` | `?int` | `null` | Nombre de décimales du résultat. |
@@ -179,7 +179,7 @@ Lit des dates et des dates-heures. Renvoie un `DateTimeImmutable` par défaut.
 | `$strict` | `bool` | `true` | Refuser les dates débordantes (`31/02/2024`, `15/13/2024`). |
 | `$replacements` | `array<string, string>` | `[]` | Remplacements insensibles à la casse appliqués d'abord, par exemple les mois en français `{"janvier": "January"}`. |
 | `$nativeFallback` | `bool` | `false` | Essayer en dernier l'analyse libre de PHP (`"2024-01-15 10:00"`, `"next monday"`). |
-| `$spreadsheetSerial` | `?SpreadsheetSystem` | `null` | Lire les nombres comme des numéros de série de tableur : `1900` (Excel par défaut) ou `1904` (anciens classeurs Mac). La partie décimale est l'heure. |
+| `$spreadsheetSerial` | `?SpreadsheetSystem` | `null` | Lire les nombres comme des numéros de série de tableur : `1900` (Excel par défaut) ou `1904` (anciens classeurs Mac). La partie décimale est l'heure. Sous 1 (1900) ou 0 (1904), une valeur n'est qu'une heure : rejetée. |
 | `$min`, `$max` | `?string` | `null` | Bornes, toute date comprise par PHP (`"1900-01-01"`, `"+10 years"`). |
 | `$output` | `DateOutput` | `DateOutput::DateTime` | `datetime` (`DateTimeImmutable`), `string` ou `timestamp`. |
 | `$outputFormat` | `string` | `\DateTimeInterface::ATOM` | Format de la sortie `string`. |
@@ -325,7 +325,7 @@ typographique normalisée. Avec ext-intl, les écritures non latines sont aussi 
 
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
-| `$keep` | `CharacterSet` | *obligatoire* | `digits`, `letters` (tout alphabet) ou `alphanumeric`. |
+| `$keep` | `CharacterSet` | *obligatoire* | `digits` (chiffres ASCII), `letters` (tout alphabet, avec leurs signes diacritiques combinants) ou `alphanumeric`. |
 | `$extra` | `string` | `''` | Autres caractères à garder, par exemple `+` ou `-`. |
 | `$emptyToNull` | `bool` | `true` | Renvoyer null quand rien n'est gardé. |
 
@@ -343,7 +343,7 @@ Erreurs : `invalid_json`.
 
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
-| `$algorithm` | `string` | `'sha256'` | N'importe quel algorithme de `hash_hmac_algos()`. |
+| `$algorithm` | `string` | `'sha256'` | N'importe quel algorithme de `hash_algos()`, ou de `hash_hmac_algos()` avec une `$key`. |
 | `$key` | `?string` | `null` | Clé HMAC : recommandée pour pseudonymiser, un hash simple d'une valeur devinable peut être inversé. |
 
 ## Autres normaliseurs

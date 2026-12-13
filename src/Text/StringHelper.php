@@ -118,8 +118,8 @@ final class StringHelper
 
     /**
      * Removes the accents of the Latin letters ("Élodie" gives "Elodie", "Øre" gives "Ore"), with symfony/string: the
-     * diacritics are removed from the canonical decomposition, and the Latin letters without decomposition ("Ø", "Æ",
-     * "Ł"...) are transliterated. The other scripts are kept unchanged.
+     * diacritics following a Latin letter are removed from the canonical decomposition, and the Latin letters without
+     * decomposition ("Ø", "Æ", "Ł"...) are transliterated. The other scripts are kept unchanged (in their composed form).
      */
     public static function removeAccents(string $value): string
     {
@@ -127,12 +127,15 @@ final class StringHelper
             return $value;
         }
 
-        $value = (string) preg_replace('/\p{Mn}+/u', '', u($value)->normalize(UnicodeString::NFD)->toString());
+        $value = u($value)->normalize(UnicodeString::NFD)->toString();
+        $value = (string) preg_replace('/(\p{Latin})\p{Mn}+/u', '$1', $value);
+        $value = u($value)->normalize(UnicodeString::NFC)->toString();
 
         return (string) preg_replace_callback('/[\x{00C0}-\x{024F}\x{1E00}-\x{1EFF}]/u', static function (array $matches): string {
             $ascii = u($matches[0])->ascii()->toString();
 
-            return '' === $ascii || str_contains($ascii, '?') ? $matches[0] : $ascii;
+            // A transliteration made of letters only: "?" or "*" (iconv on musl) means none
+            return 1 === preg_match('/^[A-Za-z]+$/', $ascii) ? $ascii : $matches[0];
         }, $value);
     }
 
@@ -149,15 +152,19 @@ final class StringHelper
             $value = self::stripInvalidUtf8($value);
         }
 
-        return (string) preg_replace_callback('/[^\x00-\x7F]/u', static function (array $matches) use ($remaining): string {
+        $ascii = preg_replace_callback('/[^\x00-\x7F]/u', static function (array $matches) use ($remaining): string {
             $ascii = u($matches[0])->ascii()->toString();
 
-            if ('' !== $ascii && !str_contains($ascii, '?')) {
+            // "?" or "*" (iconv on musl) means no transliteration
+            if ('' !== $ascii && 1 !== preg_match('/[?*]/', $ascii)) {
                 return $ascii;
             }
 
             return null === $remaining ? '' : $remaining($matches[0]);
         }, $value);
+
+        // The value is well-formed UTF-8 at this point: a failure would be a bug, never a reason to lose the value
+        return $ascii ?? throw new \LogicException(sprintf('The transliteration failed: %s.', preg_last_error_msg()));
     }
 
     public static function isUtf8(string $value): bool
@@ -190,8 +197,8 @@ final class StringHelper
             return $value;
         }
 
-        // Keeps the valid UTF-8 sequences only
-        preg_match_all('/[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}|[\xF0-\xF4][\x80-\xBF]{3}/', $value, $matches);
+        // Keeps the well-formed UTF-8 sequences only: no overlong forms, no surrogates, nothing beyond U+10FFFF
+        preg_match_all('/[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}/', $value, $matches);
 
         return implode('', $matches[0]);
     }

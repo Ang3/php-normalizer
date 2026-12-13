@@ -43,7 +43,7 @@ Converts scalars and `Stringable` objects to strings, then cleans them.
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `$invalidUtf8` | `InvalidUtf8` | `InvalidUtf8::Convert` | Value which is not valid UTF-8: `convert` (from `$sourceEncoding`), `strip` (invalid bytes removed) or `keep`. |
-| `$sourceEncoding` | `string` | `'Windows-1252'` | Encoding of the invalid values to convert. |
+| `$sourceEncoding` | `string` | `'Windows-1252'` | Encoding of the invalid values to convert, among `mb_list_encodings()` (checked by the constructor). |
 | `$trim` | `bool` | `true` | Trim the value. |
 | `$characters` | `string` | `" \t\n\r\0\x0B"` | Characters trimmed. |
 | `$unicodeSpaces` | `bool` | `true` | Replace Unicode spaces (no-break, narrow, thin...) by regular ones and remove the invisible characters (zero width, BOM, soft hyphen). |
@@ -124,7 +124,7 @@ Parses a number written in any common notation. **Computations are made on the d
 | `$allowTrailingMinus` | `bool` | `true` | Accept `12-` (negative). |
 | `$allowParentheses` | `bool` | `true` | Accept `(12)` (negative, accounting notation). |
 | `$allowNegative` | `bool` | `true` | Reject negative numbers when false. |
-| `$allowExponent` | `bool` | `false` | Accept `1.5E3`. |
+| `$allowExponent` | `bool` | `false` | Accept `1.5E3` (exponents from -400 to 400). |
 | `$inputScale` | `int` | `0` | Number of implied decimals of the input: with 2, `"1999"` is 19.99. |
 | `$minorUnits` | `?int` | `null` | Return an integer in minor units: with 2, `"19,99"` gives `1999`. |
 | `$precision` | `?int` | `null` | Number of decimals of the result. |
@@ -177,7 +177,7 @@ Parses dates and date-times. Returns a `DateTimeImmutable` by default.
 | `$strict` | `bool` | `true` | Reject overflowing dates (`31/02/2024`, `15/13/2024`). |
 | `$replacements` | `array<string, string>` | `[]` | Case-insensitive replacements applied first, e.g. localized month names `{"janvier": "January"}`. |
 | `$nativeFallback` | `bool` | `false` | Finally try PHP's free-form parser (`"2024-01-15 10:00"`, `"next monday"`). |
-| `$spreadsheetSerial` | `?SpreadsheetSystem` | `null` | Read numbers as spreadsheet serial dates: `1900` (Excel default) or `1904` (old Mac workbooks). The fraction is the time of day. |
+| `$spreadsheetSerial` | `?SpreadsheetSystem` | `null` | Read numbers as spreadsheet serial dates: `1900` (Excel default) or `1904` (old Mac workbooks). The fraction is the time of day, as displayed. Below 1 (1900) or 0 (1904), a value is a time only: rejected. |
 | `$min`, `$max` | `?string` | `null` | Bounds, any date understood by PHP (`"1900-01-01"`, `"+10 years"`). |
 | `$output` | `DateOutput` | `DateOutput::DateTime` | `datetime` (`DateTimeImmutable`), `string` or `timestamp`. |
 | `$outputFormat` | `string` | `\DateTimeInterface::ATOM` | Format of the `string` output. |
@@ -321,7 +321,7 @@ punctuation normalized. With ext-intl, the non-Latin scripts are transliterated 
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `$keep` | `CharacterSet` | *required* | `digits`, `letters` (any alphabet) or `alphanumeric`. |
+| `$keep` | `CharacterSet` | *required* | `digits` (ASCII digits), `letters` (any alphabet, with their combining marks) or `alphanumeric`. |
 | `$extra` | `string` | `''` | Other characters to keep, e.g. `+` or `-`. |
 | `$emptyToNull` | `bool` | `true` | Return null when nothing is kept. |
 
@@ -339,7 +339,7 @@ Errors: `invalid_json`.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `$algorithm` | `string` | `'sha256'` | Any algorithm of `hash_hmac_algos()`. |
+| `$algorithm` | `string` | `'sha256'` | Any algorithm of `hash_algos()`, or of `hash_hmac_algos()` with a `$key`. |
 | `$key` | `?string` | `null` | HMAC key: recommended to pseudonymize, a plain hash of a guessable value can be reversed. |
 
 ## Other normalizers

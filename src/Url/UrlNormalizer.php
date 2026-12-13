@@ -70,7 +70,7 @@ final class UrlNormalizer extends AbstractNormalizer
         }
 
         if ($this->lowercaseHost) {
-            $url = $scheme.substr($url, \strlen($scheme), 3).StringHelper::lower($host).substr($url, \strlen($scheme) + 3 + \strlen($host));
+            $url = self::lowercaseHost($url, $host);
         }
 
         return $url;
@@ -93,5 +93,32 @@ final class UrlNormalizer extends AbstractNormalizer
         }
 
         return false !== filter_var($url, \FILTER_VALIDATE_URL);
+    }
+
+    /**
+     * Lower-cases the host in the authority of the URL ("//user:pass@HOST:port"), whatever its position.
+     */
+    private static function lowercaseHost(string $url, string $host): string
+    {
+        $start = strpos($url, '//');
+
+        if (false === $start) {
+            return $url;
+        }
+
+        $authorityStart = $start + 2;
+        $authorityEnd = strcspn($url, '/?#', $authorityStart) + $authorityStart;
+        $authority = substr($url, $authorityStart, $authorityEnd - $authorityStart);
+        $at = strrpos($authority, '@');
+        $hostStart = false === $at ? 0 : $at + 1;
+        $position = strpos($authority, $host, $hostStart);
+
+        if (false === $position) {
+            return $url;
+        }
+
+        $authority = substr($authority, 0, $position).StringHelper::lower($host).substr($authority, $position + \strlen($host));
+
+        return substr($url, 0, $authorityStart).$authority.substr($url, $authorityEnd);
     }
 }

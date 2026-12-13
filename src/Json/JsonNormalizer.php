@@ -11,6 +11,7 @@ namespace Ang3\Component\Normalizer\Json;
 
 use Ang3\Component\Normalizer\AbstractNormalizer;
 use Ang3\Component\Normalizer\OnInvalid;
+use Ang3\Component\Normalizer\Text\StringHelper;
 
 /**
  * Decodes or encodes JSON, e.g. a column holding a JSON object.
@@ -32,7 +33,7 @@ final class JsonNormalizer extends AbstractNormalizer
 
     public function normalize(mixed $value): mixed
     {
-        if (null === $value || '' === $value) {
+        if (null === $value || (\is_string($value) && '' === trim(StringHelper::normalizeSpaces($value)))) {
             return null;
         }
 

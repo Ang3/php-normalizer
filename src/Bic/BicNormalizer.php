@@ -45,7 +45,8 @@ final class BicNormalizer extends AbstractNormalizer
         }
 
         $bic = strtoupper(StringHelper::normalizeSpaces($this->stringify($value)));
-        $bic = preg_replace('/^\s*(BIC|SWIFT)\s*:?\s*/', '', $bic) ?? $bic;
+        // A "BIC" or "SWIFT" label, followed by a separator: real BICs may start with these letters ("BICICIAB")
+        $bic = preg_replace('/^\s*(BIC|SWIFT)(\s*:\s*|\s+)/', '', $bic) ?? $bic;
         $bic = preg_replace('/[\s\-.]+/', '', $bic) ?? $bic;
 
         if ('' === $bic) {

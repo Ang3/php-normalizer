@@ -23,7 +23,9 @@ final class HashNormalizer extends AbstractNormalizer
         private readonly string $algorithm = 'sha256',
         private readonly ?string $key = null,
     ) {
-        self::check(\in_array($algorithm, hash_hmac_algos(), true), 'algorithm', sprintf('The algorithm must be one of "%s".', implode('", "', hash_hmac_algos())));
+        // A keyed hash (HMAC) needs a cryptographic algorithm; a plain hash accepts any one (xxh3, crc32b...)
+        $algorithms = null === $key ? hash_algos() : hash_hmac_algos();
+        self::check(\in_array($algorithm, $algorithms, true), 'algorithm', sprintf('The algorithm must be one of "%s".', implode('", "', $algorithms)));
     }
 
     public function normalize(mixed $value): mixed

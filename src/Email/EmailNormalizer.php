@@ -100,13 +100,12 @@ final class EmailNormalizer extends AbstractNormalizer
      */
     private function split(string $string, array $separators): array
     {
-        // Display names ("John Doe <john@example.com>"): the addresses are the bracketed parts
-        if (preg_match_all('/<([^<>]+)>/u', $string, $matches) > 0) {
-            $parts = $matches[1];
-        } else {
-            $separators = array_values(array_filter($separators, static fn (string $separator): bool => '' !== $separator));
-            $parts = [] === $separators ? [$string] : (preg_split('/['.preg_quote(implode('', $separators), '/').']+/u', $string) ?: [$string]);
-        }
+        // Display names ("John Doe <john@example.com>", "\"Doe, John\" <john@example.com>"): replaced by their address,
+        // so that the separators they contain do not split them
+        $string = preg_replace('/(?:"[^"]*"|[^<>,;|@"]*?)\s*<([^<>]+)>/u', ' $1 ', $string) ?? $string;
+        $separators = array_values(array_filter($separators, static fn (string $separator): bool => '' !== $separator));
+        $pattern = '/(?:'.implode('|', array_map(static fn (string $separator): string => preg_quote($separator, '/'), $separators)).')+/u';
+        $parts = [] === $separators ? [$string] : (preg_split($pattern, $string) ?: [$string]);
 
         return array_values(array_filter(array_map([$this, 'clean'], $parts), static fn (string $part): bool => '' !== $part));
     }

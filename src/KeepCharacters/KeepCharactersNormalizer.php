@@ -34,13 +34,14 @@ final class KeepCharactersNormalizer extends AbstractNormalizer
         }
 
         $class = match ($this->keep) {
-            CharacterSet::Digits => '\d',
-            CharacterSet::Letters => '\p{L}',
-            default => '\p{L}\d',
+            // The combining marks belong to the letters ("é" decomposed, Devanagari vowels); the digits are ASCII
+            CharacterSet::Digits => '0-9',
+            CharacterSet::Letters => '\p{L}\p{M}',
+            CharacterSet::Alphanumeric => '\p{L}\p{M}0-9',
         };
         $extra = preg_quote($this->extra, '/');
         $string = StringHelper::normalizeSpaces($this->stringify($value));
-        $string = preg_replace(sprintf('/[^%s%s]/u', $class, $extra), '', $string) ?? preg_replace(sprintf('/[^%s%s]/', str_replace('\p{L}', 'a-zA-Z', $class), $extra), '', $string) ?? '';
+        $string = preg_replace(sprintf('/[^%s%s]/u', $class, $extra), '', $string) ?? preg_replace(sprintf('/[^%s%s]/', str_replace(['\p{L}', '\p{M}'], ['a-zA-Z', ''], $class), $extra), '', $string) ?? '';
 
         return '' === $string && $this->emptyToNull ? null : $string;
     }

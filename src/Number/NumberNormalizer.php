@@ -46,6 +46,7 @@ final class NumberNormalizer extends AbstractNormalizer
 
     private const CURRENCY_SYMBOLS = ['€', '$', '£', '¥', '¤', '₹', '₽', '₩', '₺', '₪', '₫', '₦', '₱', '฿', '₴', '₸', '₼', '₾', '¢'];
     private const INT_MAX_DIGITS = '9223372036854775807';
+    private const MAX_EXPONENT = 400;
 
     /**
      * @param list<string> $thousandsSeparators
@@ -107,13 +108,15 @@ final class NumberNormalizer extends AbstractNormalizer
         if (null !== $minorUnits) {
             [$integer, $fraction] = $this->round($value, $integer, $fraction, $minorUnits, $rounding);
 
-            return $this->toInt($value, $negative, $integer.$fraction);
+            return $this->toInt($value, $negative && !self::isZero($integer, $fraction), $integer.$fraction);
         }
 
         $precision = $this->precision;
 
         if (null !== $precision) {
             [$integer, $fraction] = $this->round($value, $integer, $fraction, $precision, $rounding);
+            // "-0.001" rounded to 2 decimals is "0.00", not "-0.00"
+            $negative = $negative && !self::isZero($integer, $fraction);
         }
 
         $output = $this->output->value;
@@ -121,7 +124,7 @@ final class NumberNormalizer extends AbstractNormalizer
         if ('int' === $output) {
             [$integer] = $this->round($value, $integer, $fraction, 0, $rounding);
 
-            return $this->toInt($value, $negative, $integer);
+            return $this->toInt($value, $negative && !self::isZero($integer, ''), $integer);
         }
 
         $fraction = null === $precision ? rtrim($fraction, '0') : $fraction;
@@ -188,6 +191,11 @@ final class NumberNormalizer extends AbstractNormalizer
         if ($this->allowExponent && 1 === preg_match('/^(.+?)[eE]([+-]?\d+)$/', $string, $matches)) {
             $string = $matches[1];
             $exponent = (int) $matches[2];
+
+            // A dirty value such as "1E999999999" would allocate gigabytes of digits
+            if (abs($exponent) > self::MAX_EXPONENT) {
+                throw $this->invalidNumber($value, sprintf('a number with an exponent between -%1$d and %1$d', self::MAX_EXPONENT));
+            }
         }
 
         [$integer, $fraction] = $this->parseDigits($value, $string);
@@ -415,5 +423,10 @@ final class NumberNormalizer extends AbstractNormalizer
         $maxLength = \strlen(self::INT_MAX_DIGITS);
 
         return $length < $maxLength || ($length === $maxLength && strcmp($digits, self::INT_MAX_DIGITS) <= 0);
+    }
+
+    private static function isZero(string $integer, string $fraction): bool
+    {
+        return '' === ltrim($integer, '0') && '' === rtrim($fraction, '0');
     }
 }

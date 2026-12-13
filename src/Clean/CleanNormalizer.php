@@ -39,6 +39,7 @@ final class CleanNormalizer extends AbstractNormalizer
         private readonly bool $emptyToNull = true,
     ) {
         self::assertStringList('nullValues', $nullValues);
+        self::check(\in_array(strtolower($sourceEncoding), array_map('strtolower', mb_list_encodings()), true), 'sourceEncoding', sprintf('The encoding "%s" is unknown.', $sourceEncoding));
     }
 
     public function normalize(mixed $value): mixed
