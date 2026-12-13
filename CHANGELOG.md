@@ -11,11 +11,12 @@ First release.
 
 ### Added
 
-- Contracts: `NormalizerInterface`, `AbstractNormalizer` (options resolved once per set of options, bounded cache),
-  `NormalizerRegistry`.
-- Declarative options: `OptionsSchema`, `OptionDefinition`, `OptionType`, with every violation collected
-  (`InvalidOptionsException`, `OptionViolation`, stable `OptionViolationCode`).
-- Errors: `NormalizationException` (stable code, normalizer, value, reason and details), `UnsupportedValueException`.
+- Contracts: `NormalizerInterface` (`normalize(mixed $value): mixed`) and `AbstractNormalizer` (helpers: conversion to
+  strings, errors, validation of the constructor parameters).
+- Parameters given to the constructors as named arguments, with enums for the closed choices (`OnInvalid`, `Multiple`
+  and one per normalizer), validated once (`InvalidParameterException`, with the path of the invalid item).
+- Errors: `NormalizationException` (stable code, normalizer class, value, reason and details), `UnsupportedValueException`.
 - Text cleaning: `StringHelper` (Unicode spaces, invisible characters, typographic punctuation, accents, encodings).
-- Generic normalizers: `clean`, `case`, `ascii`, `keep_characters`, `truncate`, `pad`, `replace`, `regex_extract`,
-  `regex_replace`, `map`, `split`, `number`, `boolean`, `date`, `email`, `iban`, `bic`, `url`, `uuid`, `json`, `hash`.
+- Generic normalizers, each in its own namespace: `Clean`, `Casing`, `Ascii`, `KeepCharacters`, `Truncate`, `Pad`,
+  `Replace`, `Regex` (extract and replace), `Map`, `Split`, `Number`, `Boolean`, `Date`, `Email`, `Iban`, `Bic`, `Url`,
+  `Uuid`, `Json`, `Hash`.

@@ -10,55 +10,39 @@ Un normaliseur transforme une valeur sale en valeur propre — ou la rejette ave
 
 ## Prise en main
 
-Chaque normaliseur implémente `NormalizerInterface` :
-
-| Méthode                                   | Rôle                                                                  |
-|-------------------------------------------|-----------------------------------------------------------------------|
-| `name(): string`                          | Nom unique, par exemple `email`.                                      |
-| `optionsSchema(): OptionsSchema`          | Options déclarées : types, valeurs par défaut, valeurs permises, validateurs. |
-| `normalize(mixed $value, array $options)` | La valeur normalisée ; null pour une valeur nulle ou vide.           |
+Un normaliseur est configuré une fois, par son constructeur, puis normalise autant de valeurs que nécessaire :
 
 ```php
-use Ang3\Component\Normalizer\Generic\EmailNormalizer;
+use Ang3\Component\Normalizer\Email\EmailNormalizer;
+use Ang3\Component\Normalizer\Multiple;
 
 $email = new EmailNormalizer();
-$email->normalize(' John Doe <John.Doe@Example.COM> ');                // "john.doe@example.com"
-$email->normalize('a@example.com; b@example.com', ['multiple' => 'list']); // ["a@example.com", "b@example.com"]
+$email->normalize(' John Doe <John.Doe@Example.COM> '); // "john.doe@example.com"
+
+$emails = new EmailNormalizer(multiple: Multiple::List);
+$emails->normalize('a@example.com; b@example.com');    // ["a@example.com", "b@example.com"]
 ```
 
-Les options sont résolues une fois par jeu d'options : normaliser des millions de valeurs avec les mêmes options ne coûte
-qu'une résolution.
+Chaque normaliseur implémente `NormalizerInterface::normalize(mixed $value): mixed` ; une valeur nulle ou vide donne null.
+Les normaliseurs sont immuables : partagez-les librement, et créez-en un par configuration.
 
-### Registre
+### Paramètres
 
-`GenericNormalizers::registry()` renvoie un `NormalizerRegistry` contenant les normaliseurs génériques, pour normaliser avec
-des normaliseurs choisis par une configuration :
-
-```php
-use Ang3\Component\Normalizer\Generic\GenericNormalizers;
-
-$registry = GenericNormalizers::registry();
-$registry->add(new MyNormalizer());
-$registry->normalize('iban', 'fr76 3000 6000 0112 3456 7890 189'); // "FR7630006000011234567890189"
-```
-
-### Options
-
-Des options invalides lèvent une `InvalidOptionsException` qui contient **toutes** les violations, chacune avec son chemin,
-un code stable (`unknown_option`, `missing_option`, `invalid_option_type`, `invalid_option_value`) et un message :
+Les paramètres sont des arguments nommés. Les choix fermés sont des enums, dont les valeurs sont données dans la
+[référence](normalizers.md) : `Rounding::HalfUp` vaut `half_up`. Le constructeur valide les paramètres une seule fois et lève
+une `InvalidParameterException` qui nomme le paramètre invalide — ou l'élément invalide d'une liste :
 
 ```php
+use Ang3\Component\Normalizer\Date\DateNormalizer;
+use Ang3\Component\Normalizer\Exception\InvalidParameterException;
+
 try {
-    $registry->normalize('date', '2024-01-15', ['formats' => ['Y-m-d', 42], 'unknown' => true]);
-} catch (InvalidOptionsException $e) {
-    foreach ($e->violations() as $violation) {
-        echo $violation->path, ' : ', $violation->message, "\n"; // "unknown : …", "formats[1] : …"
-    }
+    new DateNormalizer(formats: ['Y-m-d', 42]);
+} catch (InvalidParameterException $e) {
+    $e->parameter(); // "formats"
+    $e->path();      // "formats[1]"
 }
 ```
-
-Le schéma décrit aussi les options (`OptionDefinition` : nom, type, type des éléments, valeur par défaut, valeurs
-permises, `metadata` libres), par exemple pour construire un formulaire de configuration.
 
 ### Erreurs
 
@@ -67,7 +51,7 @@ Une valeur rejetée lève une `NormalizationException` :
 | Méthode         | Contenu                                                                          |
 |-----------------|----------------------------------------------------------------------------------|
 | `errorCode()`   | Code stable : `invalid_number`, `invalid_date`, `invalid_email`…                 |
-| `normalizer()`  | Nom du normaliseur.                                                              |
+| `normalizer()`  | Classe du normaliseur.                                                           |
 | `value()`       | La valeur rejetée.                                                               |
 | `reason()`      | Cause, quand un code en a plusieurs (par exemple `check_digits` pour un IBAN).   |
 | `details()`     | Détails structurés : `reason`, `expected`, bornes…                               |
@@ -75,7 +59,20 @@ Une valeur rejetée lève une `NormalizationException` :
 Une valeur d'un type non supporté (un tableau donné à un normaliseur de texte) lève une `UnsupportedValueException`
 (`unsupported_value`). Toutes les exceptions implémentent `ExceptionInterface`.
 
-Beaucoup de normaliseurs acceptent `on_invalid` : `error` (par défaut), `null` (la valeur invalide devient null) ou
-`pass` (la valeur nettoyée est renvoyée telle quelle).
+Beaucoup de normaliseurs acceptent `$onInvalid` (enum `OnInvalid`) : `Error` (par défaut), `Null` (la valeur invalide
+devient null) ou `Pass` (la valeur nettoyée est renvoyée telle quelle) :
+
+```php
+use Ang3\Component\Normalizer\Iban\IbanNormalizer;
+use Ang3\Component\Normalizer\OnInvalid;
+
+(new IbanNormalizer(onInvalid: OnInvalid::Null))->normalize('FR76 0000'); // null
+```
+
+### Configuration
+
+Un normaliseur ne sait pas d'où viennent ses paramètres. Pour configurer des normaliseurs à partir de données (un fichier
+JSON, une base de données, un formulaire), faites correspondre les options aux arguments nommés du constructeur et les
+chaînes aux enums (`Rounding::from()`), comme le fait l'intégration ETL de `ang3/php-etl-engine`.
 
 Suite : [Référence des normaliseurs génériques](normalizers.md)

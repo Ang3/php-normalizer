@@ -16,6 +16,9 @@ final class UnsupportedValueException extends NormalizationException
 {
     public const CODE = 'unsupported_value';
 
+    /**
+     * @param class-string|null $normalizer
+     */
     public function __construct(mixed $value, string $expected, ?string $normalizer = null, ?\Throwable $previous = null)
     {
         parent::__construct(

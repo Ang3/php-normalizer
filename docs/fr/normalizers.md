@@ -2,134 +2,136 @@
 
 > 🇬🇧 [English version](../en/normalizers.md) · [← Cookbook](index.md)
 
-Le paquet fournit des normaliseurs génériques, sans dépendance. Obtenez-les avec `GenericNormalizers::all()` ou dans un
-registre avec `GenericNormalizers::registry()`.
+Le paquet fournit des normaliseurs génériques, sans dépendance. Chacun vit dans son propre namespace avec ses enums (par
+exemple `Ang3\Component\Normalizer\Number\NumberNormalizer` et `Number\Rounding`) et reçoit ses paramètres dans son
+constructeur : `new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma)`. Les valeurs des enums sont données dans les
+descriptions.
 
 Sauf mention contraire, **une valeur nulle ou vide donne null**, et les erreurs sont des `NormalizationException` portant
 un code stable (`errorCode()`) et des détails structurés (`details()` : `expected`, `reason`…).
 
-| Nom                               | Rôle                                                 |
+| Normaliseur                       | Rôle                                                 |
 |-----------------------------------|------------------------------------------------------|
-| [`clean`](#clean)                 | Nettoyer un texte                                    |
-| [`case`](#case)                   | Changer la casse                                     |
-| [`map`](#map)                     | Table de correspondance                              |
-| [`regex_extract`](#regex_extract) | Extraire une partie avec une expression régulière    |
-| [`regex_replace`](#regex_replace) | Remplacer avec une expression régulière              |
-| [`number`](#number)               | Lire un nombre (exact, toutes notations)             |
-| [`boolean`](#boolean)             | Lire un booléen                                      |
-| [`date`](#date)                   | Lire une date, une date-heure ou une heure           |
-| [`email`](#email)                 | Nettoyer et valider des adresses email               |
-| [`iban`](#iban)                   | Nettoyer et valider un IBAN                          |
-| [`bic`](#bic)                     | Nettoyer et valider un BIC                           |
-| [`url`](#url)                     | Nettoyer et valider une URL                          |
-| [`uuid`](#uuid)                   | Nettoyer et valider un UUID                          |
-| [`split`](#split)                 | Découper un texte                                    |
-| [`truncate`](#truncate)           | Limiter la longueur d'un texte                       |
-| [`pad`](#pad)                     | Compléter une valeur jusqu'à une longueur minimale   |
-| [`replace`](#replace)             | Remplacer des sous-chaînes                           |
-| [`ascii`](#ascii)                 | Translittérer en ASCII                               |
-| [`keep_characters`](#keep_characters) | Ne garder que les chiffres, les lettres…         |
-| [`json`](#json)                   | Décoder ou encoder du JSON                           |
-| [`hash`](#hash)                   | Hacher une valeur                                    |
+| [`CleanNormalizer`](#cleannormalizer)                 | Nettoyer un texte                                    |
+| [`CaseNormalizer`](#casenormalizer)                   | Changer la casse                                     |
+| [`MapNormalizer`](#mapnormalizer)                     | Table de correspondance                              |
+| [`RegexExtractNormalizer`](#regexextractnormalizer) | Extraire une partie avec une expression régulière    |
+| [`RegexReplaceNormalizer`](#regexreplacenormalizer) | Remplacer avec une expression régulière              |
+| [`NumberNormalizer`](#numbernormalizer)               | Lire un nombre (exact, toutes notations)             |
+| [`BooleanNormalizer`](#booleannormalizer)             | Lire un booléen                                      |
+| [`DateNormalizer`](#datenormalizer)                   | Lire une date, une date-heure ou une heure           |
+| [`EmailNormalizer`](#emailnormalizer)                 | Nettoyer et valider des adresses email               |
+| [`IbanNormalizer`](#ibannormalizer)                   | Nettoyer et valider un IBAN                          |
+| [`BicNormalizer`](#bicnormalizer)                     | Nettoyer et valider un BIC                           |
+| [`UrlNormalizer`](#urlnormalizer)                     | Nettoyer et valider une URL                          |
+| [`UuidNormalizer`](#uuidnormalizer)                   | Nettoyer et valider un UUID                          |
+| [`SplitNormalizer`](#splitnormalizer)                 | Découper un texte                                    |
+| [`TruncateNormalizer`](#truncatenormalizer)           | Limiter la longueur d'un texte                       |
+| [`PadNormalizer`](#padnormalizer)                     | Compléter une valeur jusqu'à une longueur minimale   |
+| [`ReplaceNormalizer`](#replacenormalizer)             | Remplacer des sous-chaînes                           |
+| [`AsciiNormalizer`](#asciinormalizer)                 | Translittérer en ASCII                               |
+| [`KeepCharactersNormalizer`](#keepcharactersnormalizer) | Ne garder que les chiffres, les lettres…         |
+| [`JsonNormalizer`](#jsonnormalizer)                   | Décoder ou encoder du JSON                           |
+| [`HashNormalizer`](#hashnormalizer)                   | Hacher une valeur                                    |
 
 ---
 
-## clean
+## CleanNormalizer
 
 Convertit les scalaires et les objets `Stringable` en chaîne, puis les nettoie.
 
-| Option                       | Type         | Défaut             | Description                                                                         |
-|------------------------------|--------------|--------------------|-------------------------------------------------------------------------------------|
-| `invalid_utf8`               | string       | `convert`          | Valeur qui n'est pas en UTF-8 valide : `convert` (depuis `source_encoding`), `strip` (octets invalides retirés) ou `keep`. |
-| `source_encoding`            | string       | `Windows-1252`     | Encodage des valeurs invalides à convertir.                                         |
-| `trim`                       | bool         | `true`             | Retirer les espaces en début et fin.                                                |
-| `characters`                 | string       | `" \t\n\r\0\x0B"`  | Caractères retirés par `trim`.                                                      |
-| `unicode_spaces`             | bool         | `true`             | Remplacer les espaces Unicode (insécable, fine…) par des espaces simples et retirer les caractères invisibles (largeur nulle, BOM, trait d'union conditionnel). |
-| `normalize_punctuation`      | bool         | `false`            | Remplacer les guillemets, tirets, signes moins et points de suspension typographiques par leur équivalent simple. |
-| `remove_control_characters`  | bool         | `false`            | Retirer les caractères de contrôle (tabulations et retours à la ligne conservés).   |
-| `remove_line_breaks`         | bool         | `false`            | Remplacer les retours à la ligne par des espaces.                                   |
-| `collapse_whitespace`        | bool         | `false`            | Remplacer toute suite d'espaces par un seul espace.                                 |
-| `strip_leading_apostrophe`   | bool         | `false`            | Retirer l'apostrophe que les tableurs placent devant les valeurs gardées en texte (`'0123`). |
-| `null_values`                | list<string> | `[]`               | Valeurs signifiant « pas de valeur » (par exemple `["N/A", "NULL", "-"]`), renvoyées en null. |
-| `null_values_case_sensitive` | bool         | `false`            | Comparaison sensible à la casse pour ces valeurs.                                   |
-| `empty_to_null`              | bool         | `true`             | Renvoyer null pour un résultat vide.                                                |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$invalidUtf8` | `InvalidUtf8` | `InvalidUtf8::Convert` | Valeur qui n'est pas en UTF-8 valide : `convert` (depuis `$sourceEncoding`), `strip` (octets invalides retirés) ou `keep`. |
+| `$sourceEncoding` | `string` | `'Windows-1252'` | Encodage des valeurs invalides à convertir. |
+| `$trim` | `bool` | `true` | Retirer les espaces en début et fin. |
+| `$characters` | `string` | `" \t\n\r\0\x0B"` | Caractères retirés par `trim`. |
+| `$unicodeSpaces` | `bool` | `true` | Remplacer les espaces Unicode (insécable, fine…) par des espaces simples et retirer les caractères invisibles (largeur nulle, BOM, trait d'union conditionnel). |
+| `$normalizePunctuation` | `bool` | `false` | Remplacer les guillemets, tirets, signes moins et points de suspension typographiques par leur équivalent simple. |
+| `$removeControlCharacters` | `bool` | `false` | Retirer les caractères de contrôle (tabulations et retours à la ligne conservés). |
+| `$removeLineBreaks` | `bool` | `false` | Remplacer les retours à la ligne par des espaces. |
+| `$collapseWhitespace` | `bool` | `false` | Remplacer toute suite d'espaces par un seul espace. |
+| `$stripLeadingApostrophe` | `bool` | `false` | Retirer l'apostrophe que les tableurs placent devant les valeurs gardées en texte (`'0123`). |
+| `$nullValues` | `list<string>` | `[]` | Valeurs signifiant « pas de valeur » (par exemple `["N/A", "NULL", "-"]`), renvoyées en null. |
+| `$nullValuesCaseSensitive` | `bool` | `false` | Comparaison sensible à la casse pour ces valeurs. |
+| `$emptyToNull` | `bool` | `true` | Renvoyer null pour un résultat vide. |
 
 Erreurs : `unsupported_value` pour les tableaux et les objets.
 
-## case
+## CaseNormalizer
 
-| Option             | Type   | Défaut          | Description                                                                          |
-|--------------------|--------|-----------------|--------------------------------------------------------------------------------------|
-| `mode`             | string | *obligatoire*   | `upper`, `lower`, `title`, `sentence` (minuscules puis première lettre en majuscule) ou `capitalize` (première lettre seulement). |
-| `title_delimiters` | string | `" \t-'’"`      | Caractères après lesquels une lettre passe en majuscule en mode `title`.             |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$mode` | `CaseMode` | *obligatoire* | `upper`, `lower`, `title`, `sentence` (minuscules puis première lettre en majuscule) ou `capitalize` (première lettre seulement). |
+| `$titleDelimiters` | `string` | `" \t-'’"` | Caractères après lesquels une lettre passe en majuscule en mode `title`. |
 
 `"JEAN-PIERRE d'ORMESSON"` en mode `title` donne `"Jean-Pierre D'Ormesson"`. Gère les caractères accentués si
 `ext-mbstring` est chargée.
 
 
 
-## map
+## MapNormalizer
 
-| Option           | Type   | Défaut        | Description                                                                  |
-|------------------|--------|---------------|------------------------------------------------------------------------------|
-| `map`            | map    | *obligatoire* | Table de correspondance, valeur source → valeur cible.                       |
-| `unknown`        | string | `error`       | Valeur absente de la table : `error`, `pass` (inchangée), `default` ou `null`. |
-| `default`        | mixed  | `null`        | Valeur renvoyée quand `unknown` vaut `default`.                              |
-| `case_sensitive` | bool   | `false`       | Comparaison sensible à la casse.                                             |
-| `trim`           | bool   | `true`        | Retirer les espaces (et réduire les espaces internes) avant de comparer.     |
-| `ignore_accents` | bool   | `false`       | Comparaison insensible aux accents (`Detail` correspond à `Détail`).         |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$map` | `array<array-key, mixed>` | *obligatoire* | Table de correspondance, valeur source → valeur cible. |
+| `$unknown` | `UnknownValue` | `UnknownValue::Error` | Valeur absente de la table : `error`, `pass` (inchangée), `default` ou `null`. |
+| `$default` | `mixed` | `null` | Valeur renvoyée quand `unknown` vaut `default`. |
+| `$caseSensitive` | `bool` | `false` | Comparaison sensible à la casse. |
+| `$trim` | `bool` | `true` | Retirer les espaces (et réduire les espaces internes) avant de comparer. |
+| `$ignoreAccents` | `bool` | `false` | Comparaison insensible aux accents (`Detail` correspond à `Détail`). |
 
 Les clés sont comparées en tant que chaînes. Erreurs : `unmapped_value`.
 
-## regex_extract
+## RegexExtractNormalizer
 
-| Option          | Type       | Défaut        | Description                                                          |
-|-----------------|------------|---------------|----------------------------------------------------------------------|
-| `pattern`       | string     | *obligatoire* | Expression régulière, contrôlée avant le traitement.                 |
-| `group`         | int/string | `0`           | Position ou nom du groupe capturant (0 : toute la correspondance).   |
-| `on_no_match`   | string     | `error`       | `error`, `null` ou `pass` (inchangée).                               |
-| `trim`          | bool       | `true`        | Retirer les espaces de la valeur extraite.                           |
-| `empty_to_null` | bool       | `true`        | Renvoyer null pour une extraction vide.                              |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$pattern` | `string` | *obligatoire* | Expression régulière, contrôlée avant le traitement. |
+| `$group` | `int|string` | `0` | Position ou nom du groupe capturant (0 : toute la correspondance). |
+| `$onNoMatch` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass` (inchangée). |
+| `$trim` | `bool` | `true` | Retirer les espaces de la valeur extraite. |
+| `$emptyToNull` | `bool` | `true` | Renvoyer null pour une extraction vide. |
 
 ```php
 // "75001 PARIS" → "75001"
-new ComponentMetadata('regex_extract', ['pattern' => '/^\s*(\d{5})/', 'group' => 1]),
+new RegexExtractNormalizer(pattern: '/^\s*(\d{5})/', group: 1);
 ```
 
 Erreurs : `pattern_mismatch`.
 
-## regex_replace
+## RegexReplaceNormalizer
 
-| Option        | Type   | Défaut        | Description                                              |
-|---------------|--------|---------------|----------------------------------------------------------|
-| `pattern`     | string | *obligatoire* | Expression régulière, contrôlée avant le traitement.     |
-| `replacement` | string | `""`          | Remplacement, peut utiliser `$1`, `${name}`…             |
-| `limit`       | int    | `-1`          | Nombre maximal de remplacements (-1 : sans limite).      |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$pattern` | `string` | *obligatoire* | Expression régulière, contrôlée avant le traitement. |
+| `$replacement` | `string` | `''` | Remplacement, peut utiliser `$1`, `${name}`… |
+| `$limit` | `int` | `-1` | Nombre maximal de remplacements (-1 : sans limite). |
 
-## number
+## NumberNormalizer
 
 Lit un nombre écrit dans n'importe quelle notation courante. **Les calculs se font sur les chiffres, jamais en passant
 par un flottant** : `"19,99"` avec 2 unités mineures donne toujours `1999`.
 
-| Option                   | Type         | Défaut  | Description                                                                                          |
-|--------------------------|--------------|---------|------------------------------------------------------------------------------------------------------|
-| `decimal_separator`      | string       | `.`     | `.`, `,` ou `auto` (voir ci-dessous).                                                                |
-| `thousands_separators`   | list<string> | `[]`    | Caractères retirés du nombre, par exemple `[","]` ou `["'"]`.                                         |
-| `strip_whitespace`       | bool         | `true`  | Retirer tous les espaces, Unicode compris (`"1 234"`).                                               |
-| `strip_currency_symbols` | bool         | `true`  | Retirer €, $, £, ¥…                                                                                 |
-| `currency_codes`         | list<string> | EUR, USD, GBP… | Codes ISO retirés avant ou après le nombre (`EUR 12`, `12 eur`) ; `[]` pour les conserver.  |
-| `strip_characters`       | list<string> | `[]`    | Autres caractères à retirer, par exemple `["%"]`.                                                    |
-| `allow_leading_plus`     | bool         | `true`  | Accepter `+12`.                                                                                      |
-| `allow_trailing_minus`   | bool         | `true`  | Accepter `12-` (négatif).                                                                            |
-| `allow_parentheses`      | bool         | `true`  | Accepter `(12)` (négatif, notation comptable).                                                       |
-| `allow_negative`         | bool         | `true`  | Refuser les nombres négatifs si false.                                                               |
-| `allow_exponent`         | bool         | `false` | Accepter `1.5E3`.                                                                                    |
-| `input_scale`            | int          | `0`     | Nombre de décimales implicites de l'entrée : avec 2, `"1999"` vaut 19,99.                            |
-| `minor_units`            | int\|null    | `null`  | Renvoyer un entier en unités mineures : avec 2, `"19,99"` donne `1999`.                              |
-| `precision`              | int\|null    | `null`  | Nombre de décimales du résultat.                                                                     |
-| `rounding`               | string       | `error` | Quand des chiffres doivent être supprimés : `error`, `half_up` (demi à l'opposé de zéro), `half_even`, `down` (vers zéro), `up` (à l'opposé de zéro). |
-| `output`                 | string       | `auto`  | `auto` (entier sans décimale, flottant sinon), `int`, `float` ou `string` (chaîne décimale exacte). Ignoré avec `minor_units`. |
-| `min` / `max`            | number\|null | `null`  | Bornes de la valeur lue (en unités principales).                                                     |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$decimalSeparator` | `DecimalSeparator` | `DecimalSeparator::Dot` | `.`, `,` ou `auto` (voir ci-dessous). |
+| `$thousandsSeparators` | `list<string>` | `[]` | Caractères retirés du nombre, par exemple `[","]` ou `["'"]`. |
+| `$stripWhitespace` | `bool` | `true` | Retirer tous les espaces, Unicode compris (`"1 234"`). |
+| `$stripCurrencySymbols` | `bool` | `true` | Retirer €, $, £, ¥… |
+| `$currencyCodes` | `list<string>` | `self::CURRENCY_CODES` | Codes ISO retirés avant ou après le nombre (`EUR 12`, `12 eur`) ; `[]` pour les conserver. |
+| `$stripCharacters` | `list<string>` | `[]` | Autres caractères à retirer, par exemple `["%"]`. |
+| `$allowLeadingPlus` | `bool` | `true` | Accepter `+12`. |
+| `$allowTrailingMinus` | `bool` | `true` | Accepter `12-` (négatif). |
+| `$allowParentheses` | `bool` | `true` | Accepter `(12)` (négatif, notation comptable). |
+| `$allowNegative` | `bool` | `true` | Refuser les nombres négatifs si false. |
+| `$allowExponent` | `bool` | `false` | Accepter `1.5E3`. |
+| `$inputScale` | `int` | `0` | Nombre de décimales implicites de l'entrée : avec 2, `"1999"` vaut 19,99. |
+| `$minorUnits` | `?int` | `null` | Renvoyer un entier en unités mineures : avec 2, `"19,99"` donne `1999`. |
+| `$precision` | `?int` | `null` | Nombre de décimales du résultat. |
+| `$rounding` | `Rounding` | `Rounding::Error` | Quand des chiffres doivent être supprimés : `error`, `half_up` (demi à l'opposé de zéro), `half_even`, `down` (vers zéro), `up` (à l'opposé de zéro). |
+| `$output` | `NumberOutput` | `NumberOutput::Auto` | `auto` (entier sans décimale, flottant sinon), `int`, `float` ou `string` (chaîne décimale exacte). Ignoré avec `$minorUnits`. |
+| `$min`, `$max` | `int\|float\|null` | `null` | Bornes de la valeur lue (en unités principales). |
 
 Séparateur décimal `auto` : si `.` et `,` sont tous deux présents, le dernier est le séparateur décimal (`1.234,56`) ; un
 séparateur unique présent plusieurs fois est un séparateur de milliers (`1.234.567`), présent une seule fois il est
@@ -143,43 +145,43 @@ Une valeur vide donne null ; une valeur faite uniquement de décorations (`EUR`,
 
 ```php
 // "1 234,50 €" → 123450 (centimes)
-new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
+new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, minorUnits: 2);
 // "1999" (centimes dans le fichier) → 19.99
-new ComponentMetadata('number', ['input_scale' => 2]),
+new NumberNormalizer(inputScale: 2);
 // "2.345" → 2.35
-new ComponentMetadata('number', ['precision' => 2, 'rounding' => 'half_up']),
+new NumberNormalizer(precision: 2, rounding: Rounding::HalfUp);
 ```
 
-## boolean
+## BooleanNormalizer
 
-| Option           | Type         | Défaut                               | Description                                          |
-|------------------|--------------|--------------------------------------|------------------------------------------------------|
-| `true_values`    | list<string> | `["1", "true", "yes", "y", "on"]`    | Valeurs lues comme vraies.                           |
-| `false_values`   | list<string> | `["0", "false", "no", "n", "off"]`   | Valeurs lues comme fausses.                          |
-| `case_sensitive` | bool         | `false`                              | Comparaison sensible à la casse.                     |
-| `ignore_accents` | bool         | `false`                              | Comparaison insensible aux accents.                  |
-| `empty`          | string       | `null`                               | Valeur vide : `null`, `false` ou `error`.            |
-| `unknown`        | string       | `error`                              | Valeur inconnue : `error`, `null` ou `false`.        |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$trueValues` | `list<string>` | `['1', 'true', 'yes', 'y', 'on']` | Valeurs lues comme vraies. |
+| `$falseValues` | `list<string>` | `['0', 'false', 'no', 'n', 'off']` | Valeurs lues comme fausses. |
+| `$caseSensitive` | `bool` | `false` | Comparaison sensible à la casse. |
+| `$ignoreAccents` | `bool` | `false` | Comparaison insensible aux accents. |
+| `$empty` | `BooleanFallback` | `BooleanFallback::Null` | Valeur vide : `null`, `false` ou `error`. |
+| `$unknown` | `BooleanFallback` | `BooleanFallback::Error` | Valeur inconnue : `error`, `null` ou `false`. |
 
 Les booléens sont renvoyés tels quels. Erreurs : `invalid_boolean`.
 
-## date
+## DateNormalizer
 
 Lit des dates et des dates-heures. Renvoie un `DateTimeImmutable` par défaut.
 
-| Option               | Type         | Défaut     | Description                                                                                          |
-|----------------------|--------------|------------|------------------------------------------------------------------------------------------------------|
-| `formats`            | list<string> | `[]`       | Formats de date PHP essayés dans l'ordre, avec ou sans heure : `d/m/Y`, `d/m/Y H:i`, `d/m/Y H:i:s`, `Y-m-d\TH:i:sP`, `Ymd`, `d.m.y`, `j F Y`… |
-| `timezone`           | string       | `UTC`      | Fuseau horaire des valeurs sans décalage explicite.                                                  |
-| `output_timezone`    | string\|null | `null`     | Fuseau horaire vers lequel le résultat est converti.                                                 |
-| `time`               | string       | `keep`     | Forcer l'heure : `keep`, `start_of_day`, `end_of_day`, `noon` ou `HH:MM[:SS]`.                       |
-| `strict`             | bool         | `true`     | Refuser les dates débordantes (`31/02/2024`, `15/13/2024`).                                          |
-| `replacements`       | map          | `{}`       | Remplacements insensibles à la casse appliqués d'abord, par exemple les mois en français `{"janvier": "January"}`. |
-| `native_fallback`    | bool         | `false`    | Essayer en dernier l'analyse libre de PHP (`"2024-01-15 10:00"`, `"next monday"`).                   |
-| `spreadsheet_serial` | string\|null | `null`     | Lire les nombres comme des numéros de série de tableur : `1900` (Excel par défaut) ou `1904` (anciens classeurs Mac). La partie décimale est l'heure. |
-| `min` / `max`        | string\|null | `null`     | Bornes, toute date comprise par PHP (`"1900-01-01"`, `"+10 years"`).                                 |
-| `output`             | string       | `datetime` | `datetime` (`DateTimeImmutable`), `string` ou `timestamp`.                                           |
-| `output_format`      | string       | ATOM       | Format de la sortie `string`.                                                                        |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$formats` | `list<string>` | `[]` | Formats de date PHP essayés dans l'ordre, avec ou sans heure : `d/m/Y`, `d/m/Y H:i`, `d/m/Y H:i:s`, `Y-m-d\TH:i:sP`, `Ymd`, `d.m.y`, `j F Y`… |
+| `$timezone` | `string` | `'UTC'` | Fuseau horaire des valeurs sans décalage explicite. |
+| `$outputTimezone` | `?string` | `null` | Fuseau horaire vers lequel le résultat est converti. |
+| `$time` | `string` | `'keep'` | Forcer l'heure : `keep`, `start_of_day`, `end_of_day`, `noon` ou `HH:MM[:SS]`. |
+| `$strict` | `bool` | `true` | Refuser les dates débordantes (`31/02/2024`, `15/13/2024`). |
+| `$replacements` | `array<string, string>` | `[]` | Remplacements insensibles à la casse appliqués d'abord, par exemple les mois en français `{"janvier": "January"}`. |
+| `$nativeFallback` | `bool` | `false` | Essayer en dernier l'analyse libre de PHP (`"2024-01-15 10:00"`, `"next monday"`). |
+| `$spreadsheetSerial` | `?SpreadsheetSystem` | `null` | Lire les nombres comme des numéros de série de tableur : `1900` (Excel par défaut) ou `1904` (anciens classeurs Mac). La partie décimale est l'heure. |
+| `$min`, `$max` | `?string` | `null` | Bornes, toute date comprise par PHP (`"1900-01-01"`, `"+10 years"`). |
+| `$output` | `DateOutput` | `DateOutput::DateTime` | `datetime` (`DateTimeImmutable`), `string` ou `timestamp`. |
+| `$outputFormat` | `string` | `\DateTimeInterface::ATOM` | Format de la sortie `string`. |
 
 Bon à savoir :
 
@@ -187,157 +189,157 @@ Bon à savoir :
   typographiques, espaces répétés, espaces autour des séparateurs entre chiffres (`15 / 01 / 2024`).
 - Les parties absentes d'un format sont **remises à zéro** : `15/01/2024` avec `d/m/Y` donne `2024-01-15 00:00:00`, jamais
   l'heure courante.
-- Les entiers sont lus comme des chaînes (`20240115` avec `Ymd`), sauf si `spreadsheet_serial` est renseigné.
+- Les entiers sont lus comme des chaînes (`20240115` avec `Ymd`), sauf si `$spreadsheetSerial` est renseigné.
 - Les valeurs `DateTimeInterface` sont utilisées telles quelles (utile quand un lecteur de tableur renvoie déjà des dates).
-- `time` est appliqué après la conversion vers `output_timezone`.
+- `time` est appliqué après la conversion vers `$outputTimezone`.
 
 Une valeur vide donne null. Erreurs : `invalid_date` (avec les formats attendus `expected`, `min` ou `max` dans les détails).
 
 ```php
 // "15/01/2024" ou "15/01/2024 14:30", heure de Paris
-new ComponentMetadata('date', ['formats' => ['d/m/Y H:i', 'd/m/Y'], 'timezone' => 'Europe/Paris']),
+new DateNormalizer(formats: ['d/m/Y H:i', 'd/m/Y'], timezone: 'Europe/Paris');
 // cellule Excel exportée en nombre : 45306.75 → 2024-01-15 18:00
-new ComponentMetadata('date', ['spreadsheet_serial' => '1900']),
+new DateNormalizer(spreadsheetSerial: SpreadsheetSystem::Windows);
 ```
 
 
-## email
+## EmailNormalizer
 
 Retire les décorations (`mailto:`, nom affiché `John Doe <john@example.com>`, chevrons, guillemets, ponctuation, espaces
 Unicode) et valide avec le filtre de PHP. Aucune vérification DNS : un appel réseau par valeur n'a pas sa place dans une normalisation de masse.
 
-| Option          | Type         | Défaut                   | Description                                                                  |
-|-----------------|--------------|--------------------------|------------------------------------------------------------------------------|
-| `lowercase`     | string       | `all`                    | `all`, `domain` (la partie locale est conservée) ou `none`.                  |
-| `allow_unicode` | bool         | `true`                   | Accepter les adresses internationalisées (domaines contrôlés en ASCII avec ext-intl). |
-| `multiple`      | string       | `error`                  | Plusieurs adresses dans une valeur : `error`, `first` ou `list` (renvoie une liste). |
-| `separators`    | list<string> | `[";", ",", " ", "\|"]`  | Séparateurs entre plusieurs adresses.                                        |
-| `on_invalid`    | string       | `error`                  | `error`, `null` ou `pass` (la valeur nettoyée).                              |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$lowercase` | `EmailLowercase` | `EmailLowercase::All` | `all`, `domain` (la partie locale est conservée) ou `none`. |
+| `$allowUnicode` | `bool` | `true` | Accepter les adresses internationalisées (domaines contrôlés en ASCII avec ext-intl). |
+| `$multiple` | `Multiple` | `Multiple::Error` | Plusieurs adresses dans une valeur : `error`, `first` ou `list` (renvoie une liste). |
+| `$separators` | `list<string>` | `[';', ',', ' ', '|']` | Séparateurs entre plusieurs adresses. |
+| `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass` (la valeur nettoyée). |
 
 Erreurs : `invalid_email`.
 
-## iban
+## IbanNormalizer
 
 Nettoie (espaces, tirets, points, préfixe `IBAN`, casse) et contrôle ce qui ne change jamais (ISO 13616) : la structure et
 la clé de contrôle (modulo 97, calculée sans extension). La longueur de chaque pays suit le registre SWIFT, qui évolue :
 contrôlez-la avec la contrainte `Iban` de symfony/validator.
 
-| Option       | Type         | Défaut    | Description                                            |
-|--------------|--------------|-----------|--------------------------------------------------------|
-| `countries`  | list<string> | `[]`      | Pays acceptés (tous par défaut).                       |
-| `format`     | string       | `compact` | `compact` ou `print` (groupes de quatre caractères).   |
-| `on_invalid` | string       | `error`   | `error`, `null` ou `pass` (la valeur nettoyée).        |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$countries` | `list<string>` | `[]` | Pays acceptés (tous par défaut). |
+| `$format` | `IbanFormat` | `IbanFormat::Compact` | `compact` ou `print` (groupes de quatre caractères). |
+| `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass` (la valeur nettoyée). |
 
 Erreurs : `invalid_iban`, avec le motif (`reason` : `structure`, `country_not_accepted` ou `check_digits`) et le `country` dans les détails.
 
-## bic
+## BicNormalizer
 
 Nettoie (espaces, préfixe `BIC` / `SWIFT`, casse) et valide (ISO 9362, 8 ou 11 caractères).
 
-| Option       | Type         | Défaut  | Description                                                                      |
-|--------------|--------------|---------|----------------------------------------------------------------------------------|
-| `countries`  | list<string> | `[]`    | Pays acceptés.                                                                   |
-| `length`     | string       | `keep`  | `keep`, `8` (l'agence `XXX` du siège est retirée) ou `11` (complété par `XXX`).  |
-| `on_invalid` | string       | `error` | `error`, `null` ou `pass`.                                                       |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$countries` | `list<string>` | `[]` | Pays acceptés. |
+| `$length` | `BicLength` | `BicLength::Keep` | `keep`, `8` (l'agence `XXX` du siège est retirée) ou `11` (complété par `XXX`). |
+| `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass`. |
 
 Erreurs : `invalid_bic`, avec le motif (`reason` : `structure` ou `country_not_accepted`) dans les détails.
 
-## url
+## UrlNormalizer
 
-| Option           | Type         | Défaut              | Description                                                  |
-|------------------|--------------|---------------------|--------------------------------------------------------------|
-| `default_scheme` | string\|null | `https`             | Protocole ajouté à une valeur qui n'en a pas (null pour l'exiger). |
-| `schemes`        | list<string> | `["http", "https"]` | Protocoles acceptés.                                         |
-| `lowercase_host` | bool         | `true`              | Mettre le protocole et l'hôte en minuscules (jamais le chemin). |
-| `on_invalid`     | string       | `error`             | `error`, `null` ou `pass`.                                   |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$defaultScheme` | `?string` | `'https'` | Protocole ajouté à une valeur qui n'en a pas (null pour l'exiger). |
+| `$schemes` | `list<string>` | `['http', 'https']` | Protocoles acceptés. |
+| `$lowercaseHost` | `bool` | `true` | Mettre le protocole et l'hôte en minuscules (jamais le chemin). |
+| `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass`. |
 
 Erreurs : `invalid_url`.
 
-## uuid
+## UuidNormalizer
 
 Accepte les UUID avec ou sans tirets, accolades ou préfixe `urn:uuid:`, et renvoie la forme canonique.
 
-| Option       | Type      | Défaut  | Description                              |
-|--------------|-----------|---------|------------------------------------------|
-| `case`       | string    | `lower` | `lower` ou `upper`.                      |
-| `versions`   | list<int> | `[]`    | Versions acceptées (toutes par défaut).  |
-| `on_invalid` | string    | `error` | `error`, `null` ou `pass`.               |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$case` | `UuidCase` | `UuidCase::Lower` | `lower` ou `upper`. |
+| `$versions` | `list<int>` | `[]` | Versions acceptées (toutes par défaut). |
+| `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass`. |
 
 Erreurs : `invalid_uuid`.
 
-## split
+## SplitNormalizer
 
-| Option         | Type         | Défaut             | Description                                                              |
-|----------------|--------------|--------------------|--------------------------------------------------------------------------|
-| `separators`   | list<string> | `[",", ";", "\|"]` | Séparateurs.                                                             |
-| `pattern`      | string\|null | `null`             | Expression régulière, à la place des séparateurs.                        |
-| `trim`         | bool         | `true`             | Retirer les espaces des parties.                                         |
-| `remove_empty` | bool         | `true`             | Retirer les parties vides.                                               |
-| `index`        | int\|null    | `null`             | Ne renvoyer qu'une partie (0 : la première, -1 : la dernière ; null si absente) ; sinon la liste. |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$separators` | `list<string>` | `[',', ';', '|']` | Séparateurs. |
+| `$pattern` | `?string` | `null` | Expression régulière, à la place des séparateurs. |
+| `$trim` | `bool` | `true` | Retirer les espaces des parties. |
+| `$removeEmpty` | `bool` | `true` | Retirer les parties vides. |
+| `$index` | `?int` | `null` | Ne renvoyer qu'une partie (0 : la première, -1 : la dernière ; null si absente) ; sinon la liste. |
 
 
-## truncate
+## TruncateNormalizer
 
-| Option          | Type   | Défaut        | Description                                                     |
-|-----------------|--------|---------------|-----------------------------------------------------------------|
-| `max_length`    | int    | *obligatoire* | Longueur maximale, en caractères.                               |
-| `ellipsis`      | string | `""`          | Ajouté à une valeur tronquée, compté dans la longueur.          |
-| `word_boundary` | bool   | `false`       | Couper à la fin du dernier mot entier.                          |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$maxLength` | `int` | *obligatoire* | Longueur maximale, en caractères. |
+| `$ellipsis` | `string` | `''` | Ajouté à une valeur tronquée, compté dans la longueur. |
+| `$wordBoundary` | `bool` | `false` | Couper à la fin du dernier mot entier. |
 
-## pad
+## PadNormalizer
 
 Complète une valeur jusqu'à une longueur minimale, par exemple les codes dont un tableur a perdu les zéros de tête
 (`1000` → `01000`). Une valeur plus longue n'est jamais tronquée.
 
-| Option      | Type   | Défaut        | Description               |
-|-------------|--------|---------------|---------------------------|
-| `length`    | int    | *obligatoire* | Longueur minimale.        |
-| `character` | string | `0`           | Caractère de complément.  |
-| `side`      | string | `left`        | `left` ou `right`.        |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$length` | `int` | *obligatoire* | Longueur minimale. |
+| `$character` | `string` | `'0'` | Caractère de complément. |
+| `$side` | `PadSide` | `PadSide::Left` | `left` ou `right`. |
 
-## replace
+## ReplaceNormalizer
 
-Remplace des sous-chaînes, dans l'ordre, sans expression régulière (`regex_replace` pour des motifs, `map` pour des
+Remplace des sous-chaînes, dans l'ordre, sans expression régulière (`RegexReplaceNormalizer` pour des motifs, `MapNormalizer` pour des
 valeurs entières).
 
-| Option           | Type | Défaut        | Description                              |
-|------------------|------|---------------|------------------------------------------|
-| `replacements`   | map  | *obligatoire* | Par exemple `{"Av.": "Avenue"}`.         |
-| `case_sensitive` | bool | `true`        | Recherche sensible à la casse.           |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$replacements` | `array<string, string>` | *obligatoire* | Par exemple `{"Av.": "Avenue"}`. |
+| `$caseSensitive` | `bool` | `true` | Recherche sensible à la casse. |
 
-## ascii
+## AsciiNormalizer
 
 Translittère en ASCII : accents retirés (`Élodie Œuvre` → `Elodie OEuvre`), ponctuation typographique normalisée.
 
-| Option        | Type   | Défaut   | Description                                                          |
-|---------------|--------|----------|----------------------------------------------------------------------|
-| `remaining`   | string | `remove` | Caractères toujours hors ASCII : `remove`, `replace` ou `keep`.      |
-| `replacement` | string | `?`      | Remplacement des caractères restants.                                |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$remaining` | `RemainingCharacters` | `RemainingCharacters::Remove` | Caractères toujours hors ASCII : `remove`, `replace` ou `keep`. |
+| `$replacement` | `string` | `'?'` | Remplacement des caractères restants. |
 
-## keep_characters
+## KeepCharactersNormalizer
 
-| Option          | Type   | Défaut        | Description                                                  |
-|-----------------|--------|---------------|--------------------------------------------------------------|
-| `keep`          | string | *obligatoire* | `digits`, `letters` (tout alphabet) ou `alphanumeric`.       |
-| `extra`         | string | `""`          | Autres caractères à garder, par exemple `+` ou `-`.          |
-| `empty_to_null` | bool   | `true`        | Renvoyer null quand rien n'est gardé.                        |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$keep` | `CharacterSet` | *obligatoire* | `digits`, `letters` (tout alphabet) ou `alphanumeric`. |
+| `$extra` | `string` | `''` | Autres caractères à garder, par exemple `+` ou `-`. |
+| `$emptyToNull` | `bool` | `true` | Renvoyer null quand rien n'est gardé. |
 
-## json
+## JsonNormalizer
 
-| Option       | Type         | Défaut   | Description                                                                  |
-|--------------|--------------|----------|------------------------------------------------------------------------------|
-| `mode`       | string       | `decode` | `decode` ou `encode`.                                                        |
-| `path`       | string\|null | `null`   | Au décodage, la valeur à extraire (`address.city` ; null si absente).        |
-| `on_invalid` | string       | `error`  | `error`, `null` ou `pass`.                                                   |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$mode` | `JsonMode` | `JsonMode::Decode` | `decode` ou `encode`. |
+| `$path` | `?string` | `null` | Au décodage, la valeur à extraire (`address.city` ; null si absente). |
+| `$onInvalid` | `OnInvalid` | `OnInvalid::Error` | `error`, `null` ou `pass`. |
 
 Erreurs : `invalid_json`.
 
-## hash
+## HashNormalizer
 
-| Option      | Type         | Défaut   | Description                                                                         |
-|-------------|--------------|----------|-------------------------------------------------------------------------------------|
-| `algorithm` | string       | `sha256` | N'importe quel algorithme de `hash_hmac_algos()`.                                   |
-| `key`       | string\|null | `null`   | Clé HMAC : recommandée pour pseudonymiser, un hash simple d'une valeur devinable peut être inversé. |
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `$algorithm` | `string` | `'sha256'` | N'importe quel algorithme de `hash_hmac_algos()`. |
+| `$key` | `?string` | `null` | Clé HMAC : recommandée pour pseudonymiser, un hash simple d'une valeur devinable peut être inversé. |
 
 ## Autres normaliseurs
 
@@ -352,25 +354,25 @@ le temps. Ce qui nécessite une bibliothèque ou des données qui évoluent est 
 | `ang3/php-person-name-normalizer`    | Noms de personnes : civilité, prénom, nom (dictionnaires de noms)               |
 
 Les normaliseurs **nettoient et normalisent** ; valider selon des référentiels maintenus (registre IBAN, ISBN…) est le
-rôle d'un validateur comme symfony/validator. Par exemple pour un IBAN : `iban` (nettoyage, format), puis la contrainte
+rôle d'un validateur comme symfony/validator. Par exemple pour un IBAN : `IbanNormalizer` (nettoyage, format), puis la contrainte
 `Iban`.
 
 ## Données sales
 
 Les valeurs venant de tiers sont rarement propres. Les normaliseurs sont conçus pour cela :
 
-- **Encodages** : `clean` convertit les valeurs qui ne sont pas en UTF-8 valide (Windows-1252 par défaut) ; `number` et
-  `date` les lisent aussi.
+- **Encodages** : `CleanNormalizer` convertit les valeurs qui ne sont pas en UTF-8 valide (Windows-1252 par défaut) ; `NumberNormalizer` et
+  `DateNormalizer` les lisent aussi.
 - **Caractères invisibles** : les espaces de largeur nulle, les BOM et les traits d'union conditionnels sont retirés ; les
-  espaces Unicode (insécable, fine…) deviennent des espaces simples — partout, pas seulement dans `clean`.
-- **Typographie** : les signes moins, tirets et apostrophes typographiques sont compris par `number` et `date` ; `clean`
-  peut les normaliser (`normalize_punctuation`).
-- **Décorations** : les symboles et codes de devise, les espaces, les signes pourcentage (`strip_characters`) sont retirés
+  espaces Unicode (insécable, fine…) deviennent des espaces simples — partout, pas seulement dans `CleanNormalizer`.
+- **Typographie** : les signes moins, tirets et apostrophes typographiques sont compris par `NumberNormalizer` et `DateNormalizer` ; `CleanNormalizer`
+  peut les normaliser (`$normalizePunctuation`).
+- **Décorations** : les symboles et codes de devise, les espaces, les signes pourcentage (`$stripCharacters`) sont retirés
   des nombres, mais une valeur faite uniquement de décorations est signalée invalide au lieu de devenir null en silence.
-- **Tableurs** : dates en numéro de série (`date`, `spreadsheet_serial`), marqueurs de texte (`clean`,
-  `strip_leading_apostrophe`).
-- **Casse, accents et espacement** : `map` et `boolean` comparent des valeurs sans espaces superflus, espaces internes
-  réduits, sans tenir compte de la casse, et des accents sur demande (`ignore_accents`).
-- **Marqueurs de vide** : `clean` transforme `N/A`, `NULL`, `-`… en null (`null_values`).
+- **Tableurs** : dates en numéro de série (`DateNormalizer`, `$spreadsheetSerial`), marqueurs de texte (`CleanNormalizer`,
+  `$stripLeadingApostrophe`).
+- **Casse, accents et espacement** : `MapNormalizer` et `BooleanNormalizer` comparent des valeurs sans espaces superflus, espaces internes
+  réduits, sans tenir compte de la casse, et des accents sur demande (`$ignoreAccents`).
+- **Marqueurs de vide** : `CleanNormalizer` transforme `N/A`, `NULL`, `-`… en null (`$nullValues`).
 
 Suite : [Normaliseurs sur mesure](custom-normalizers.md)

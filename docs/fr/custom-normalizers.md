@@ -4,32 +4,24 @@
 
 ## Écrire un normaliseur
 
-Étendez `AbstractNormalizer` : il résout les options une fois par jeu d'options, puis appelle `process()` avec les
-options résolues.
+Implémentez `NormalizerInterface`, en général en étendant `AbstractNormalizer` pour ses utilitaires. Les paramètres sont
+des arguments du constructeur, validés une seule fois :
 
 ```php
 use Ang3\Component\Normalizer\AbstractNormalizer;
-use Ang3\Component\Normalizer\Options\OptionDefinition;
-use Ang3\Component\Normalizer\Options\OptionsSchema;
-use Ang3\Component\Normalizer\Options\OptionType;
+use Ang3\Component\Normalizer\OnInvalid;
 use Ang3\Component\Normalizer\Text\StringHelper;
 
 final class PostalCodeNormalizer extends AbstractNormalizer
 {
-    public function name(): string
-    {
-        return 'postal_code';
+    public function __construct(
+        private readonly int $length = 5,
+        private readonly OnInvalid $onInvalid = OnInvalid::Error,
+    ) {
+        self::check($length > 0, 'length', 'The length must be greater than 0.');
     }
 
-    public function optionsSchema(): OptionsSchema
-    {
-        return new OptionsSchema(
-            new OptionDefinition('length', OptionType::Int, default: 5, validator: static fn (mixed $value): ?string => \is_int($value) && $value > 0 ? null : 'The length must be positive.'),
-            new OptionDefinition('on_invalid', OptionType::String, default: 'error', allowedValues: ['error', 'null', 'pass']),
-        );
-    }
-
-    protected function process(mixed $value, array $options): mixed
+    public function normalize(mixed $value): mixed
     {
         if (null === $value) {
             return null;
@@ -42,18 +34,17 @@ final class PostalCodeNormalizer extends AbstractNormalizer
             return null;
         }
 
-        $length = self::intOption($options, 'length');
         // Un tableur supprime les zéros initiaux : "1000" est "01000"
-        $code = ctype_digit($code) ? str_pad($code, $length, '0', \STR_PAD_LEFT) : $code;
+        $code = ctype_digit($code) ? str_pad($code, $this->length, '0', \STR_PAD_LEFT) : $code;
 
-        if (1 === preg_match(sprintf('/^\d{%d}$/', $length), $code)) {
+        if (1 === preg_match(sprintf('/^\d{%d}$/', $this->length), $code)) {
             return $code;
         }
 
-        return match (self::stringOption($options, 'on_invalid')) {
-            'null' => null,
-            'pass' => $code,
-            default => throw $this->invalid($value, 'invalid_postal_code', 'The value is not a valid postal code.', ['expected' => sprintf('%d digits', $length)]),
+        return match ($this->onInvalid) {
+            OnInvalid::Null => null,
+            OnInvalid::Pass => $code,
+            OnInvalid::Error => throw $this->invalid($value, 'invalid_postal_code', 'The value is not a valid postal code.', ['expected' => sprintf('%d digits', $this->length)]),
         };
     }
 }
@@ -61,13 +52,16 @@ final class PostalCodeNormalizer extends AbstractNormalizer
 
 ## Conventions
 
+- **Paramètres** : arguments nommés du constructeur, en lecture seule, avec des valeurs par défaut quand c'est possible ;
+  des **enums** pour les choix fermés (leurs valeurs sont celles que donne une configuration) ; validés par le
+  constructeur (`InvalidParameterException`).
 - **Une valeur nulle ou vide** donne null.
 - **Nettoyer avant d'analyser** : les valeurs viennent de tiers. Utilisez `StringHelper` (ci-dessous).
-- **Sans état** : aucun cache qui grossit avec les données, pour que des millions de valeurs gardent une mémoire
-  constante. Un cache borné par la configuration (par exemple par jeu d'options) convient.
-- **Erreurs** : `$this->invalid($value, $code, $message, $details)` construit une `NormalizationException` qui porte le nom
-  du normaliseur. Donnez un code stable, un `reason` quand le code a plusieurs causes, et une valeur `expected`.
-- **`on_invalid`** : proposez `error`, `null` et `pass` quand rejeter une valeur n'est pas toujours souhaité.
+- **Immuables et sans état** : aucun cache qui grossit avec les données, pour que des millions de valeurs gardent une
+  mémoire constante.
+- **Erreurs** : `$this->invalid($value, $code, $message, $details)` construit une `NormalizationException` qui porte la
+  classe du normaliseur. Donnez un code stable, un `reason` quand le code a plusieurs causes, et une valeur `expected`.
+- **`$onInvalid`** (enum `OnInvalid`) : proposez-le quand rejeter une valeur n'est pas toujours souhaité.
 - **Les données qui évoluent dans le temps** (pays, devises, plans de numérotation…) viennent d'une bibliothèque
   maintenue, jamais d'une table copiée dans le code.
 
@@ -75,32 +69,14 @@ final class PostalCodeNormalizer extends AbstractNormalizer
 
 `AbstractNormalizer` fournit :
 
-| Utilitaire                                               | Rôle                                                                   |
-|----------------------------------------------------------|------------------------------------------------------------------------|
-| `stringify($value)`                                      | Scalaire ou `Stringable` en chaîne (booléens en `1`/`0`) ; `UnsupportedValueException` sinon. |
-| `invalid($value, $code, $message, $details)`             | La `NormalizationException` d'une valeur rejetée.                      |
-| `boolOption()`, `stringOption()`, `intOption()`…         | Accès typé aux options résolues (`OptionsAccessorTrait`).              |
-| `regexValidator()`, `timezoneValidator()`                | Validateurs d'options expression régulière et fuseau horaire.          |
+| Utilitaire                                                | Rôle                                                                   |
+|-----------------------------------------------------------|------------------------------------------------------------------------|
+| `stringify($value)`                                       | Scalaire ou `Stringable` en chaîne (booléens en `1`/`0`) ; `UnsupportedValueException` sinon. |
+| `invalid($value, $code, $message, $details)`              | La `NormalizationException` d'une valeur rejetée.                      |
+| `check($condition, $parameter, $message)`                  | Lève une `InvalidParameterException` si la condition est fausse.       |
+| `assertStringList()`, `assertIntList()`, `assertStringMap()` | Contrôlent les éléments d'un paramètre tableau, avec leur chemin (`formats[1]`). |
+| `assertRegex()`, `assertTimezone()`                        | Contrôlent un paramètre expression régulière ou fuseau horaire.        |
 
 `StringHelper` (statique) nettoie le texte : `normalizeSpaces()` (espaces Unicode en espaces, caractères invisibles
 retirés), `normalizePunctuation()` (guillemets, tirets et signes moins typographiques), `removeAccents()`, `isUtf8()`,
 `convertToUtf8()`, `stripInvalidUtf8()`, et les versions multioctets `upper()`, `lower()`, `capitalize()`, `title()`.
-
-Un normaliseur qui n'étend pas `AbstractNormalizer` implémente `NormalizerInterface` et résout lui-même ses options avec
-`$this->optionsSchema()->resolve($options)`.
-
-## Options
-
-| `OptionType` | Valeurs acceptées                                                                     |
-|--------------|---------------------------------------------------------------------------------------|
-| `String`     | chaînes                                                                               |
-| `Int`        | entiers                                                                               |
-| `Float`      | entiers et flottants, résolus en flottants                                            |
-| `Number`     | entiers et flottants, résolus tels quels                                              |
-| `Bool`       | booléens                                                                              |
-| `List`       | listes, dont les éléments peuvent être typés (`itemType`)                             |
-| `Map`        | tableaux, dont les valeurs peuvent être typées (`itemType`)                           |
-| `Mixed`      | tout                                                                                  |
-
-`OptionDefinition` accepte aussi `required`, `default`, `nullable`, `allowedValues`, un `validator` (une closure qui
-renvoie un message d'erreur ou null) et des `metadata` libres (par exemple des indications d'affichage pour une interface).

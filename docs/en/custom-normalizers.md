@@ -4,32 +4,24 @@
 
 ## Writing a normalizer
 
-Extend `AbstractNormalizer`: it resolves the options once per set of options, then calls `process()` with the resolved
-options.
+Implement `NormalizerInterface`, usually by extending `AbstractNormalizer` for its helpers. The parameters are
+constructor arguments, validated once:
 
 ```php
 use Ang3\Component\Normalizer\AbstractNormalizer;
-use Ang3\Component\Normalizer\Options\OptionDefinition;
-use Ang3\Component\Normalizer\Options\OptionsSchema;
-use Ang3\Component\Normalizer\Options\OptionType;
+use Ang3\Component\Normalizer\OnInvalid;
 use Ang3\Component\Normalizer\Text\StringHelper;
 
 final class PostalCodeNormalizer extends AbstractNormalizer
 {
-    public function name(): string
-    {
-        return 'postal_code';
+    public function __construct(
+        private readonly int $length = 5,
+        private readonly OnInvalid $onInvalid = OnInvalid::Error,
+    ) {
+        self::check($length > 0, 'length', 'The length must be greater than 0.');
     }
 
-    public function optionsSchema(): OptionsSchema
-    {
-        return new OptionsSchema(
-            new OptionDefinition('length', OptionType::Int, default: 5, validator: static fn (mixed $value): ?string => \is_int($value) && $value > 0 ? null : 'The length must be positive.'),
-            new OptionDefinition('on_invalid', OptionType::String, default: 'error', allowedValues: ['error', 'null', 'pass']),
-        );
-    }
-
-    protected function process(mixed $value, array $options): mixed
+    public function normalize(mixed $value): mixed
     {
         if (null === $value) {
             return null;
@@ -42,18 +34,17 @@ final class PostalCodeNormalizer extends AbstractNormalizer
             return null;
         }
 
-        $length = self::intOption($options, 'length');
         // A spreadsheet drops the leading zeros: "1000" is "01000"
-        $code = ctype_digit($code) ? str_pad($code, $length, '0', \STR_PAD_LEFT) : $code;
+        $code = ctype_digit($code) ? str_pad($code, $this->length, '0', \STR_PAD_LEFT) : $code;
 
-        if (1 === preg_match(sprintf('/^\d{%d}$/', $length), $code)) {
+        if (1 === preg_match(sprintf('/^\d{%d}$/', $this->length), $code)) {
             return $code;
         }
 
-        return match (self::stringOption($options, 'on_invalid')) {
-            'null' => null,
-            'pass' => $code,
-            default => throw $this->invalid($value, 'invalid_postal_code', 'The value is not a valid postal code.', ['expected' => sprintf('%d digits', $length)]),
+        return match ($this->onInvalid) {
+            OnInvalid::Null => null,
+            OnInvalid::Pass => $code,
+            OnInvalid::Error => throw $this->invalid($value, 'invalid_postal_code', 'The value is not a valid postal code.', ['expected' => sprintf('%d digits', $this->length)]),
         };
     }
 }
@@ -61,13 +52,14 @@ final class PostalCodeNormalizer extends AbstractNormalizer
 
 ## Conventions
 
+- **Parameters**: named constructor arguments, readonly, with defaults when possible; **enums** for the closed choices
+  (their values are what a configuration gives); validated by the constructor (`InvalidParameterException`).
 - **Null and empty values** are returned as null.
 - **Clean before parsing**: the values come from third parties. Use `StringHelper` (below).
-- **Stateless**: no cache growing with the data, so that millions of values keep a constant memory footprint. A cache
-  bounded by the configuration (e.g. per set of options) is fine.
-- **Errors**: `$this->invalid($value, $code, $message, $details)` builds a `NormalizationException` carrying the name of
+- **Immutable and stateless**: no cache growing with the data, so that millions of values keep a constant memory footprint.
+- **Errors**: `$this->invalid($value, $code, $message, $details)` builds a `NormalizationException` carrying the class of
   the normalizer. Give a stable code, a `reason` when the code has several causes, and an `expected` value.
-- **`on_invalid`**: offer `error`, `null` and `pass` when rejecting a value is not always wanted.
+- **`$onInvalid`** (`OnInvalid` enum): offer it when rejecting a value is not always wanted.
 - **Data evolving over time** (countries, currencies, numbering plans...) comes from a maintained library, never from a
   table copied in the code.
 
@@ -75,32 +67,14 @@ final class PostalCodeNormalizer extends AbstractNormalizer
 
 `AbstractNormalizer` provides:
 
-| Helper                                                   | Role                                                                 |
-|----------------------------------------------------------|----------------------------------------------------------------------|
-| `stringify($value)`                                      | Scalar or `Stringable` to string (booleans as `1`/`0`); `UnsupportedValueException` otherwise. |
-| `invalid($value, $code, $message, $details)`             | The `NormalizationException` of a rejected value.                    |
-| `boolOption()`, `stringOption()`, `intOption()`...       | Typed access to the resolved options (`OptionsAccessorTrait`).      |
-| `regexValidator()`, `timezoneValidator()`                | Validators of regular expression and timezone options.               |
+| Helper                                                    | Role                                                                 |
+|-----------------------------------------------------------|----------------------------------------------------------------------|
+| `stringify($value)`                                       | Scalar or `Stringable` to string (booleans as `1`/`0`); `UnsupportedValueException` otherwise. |
+| `invalid($value, $code, $message, $details)`              | The `NormalizationException` of a rejected value.                    |
+| `check($condition, $parameter, $message)`                  | Throws an `InvalidParameterException` when the condition is false.   |
+| `assertStringList()`, `assertIntList()`, `assertStringMap()` | Check the items of an array parameter, with their path (`formats[1]`). |
+| `assertRegex()`, `assertTimezone()`                        | Check a regular expression or a timezone parameter.                  |
 
 `StringHelper` (static) cleans text: `normalizeSpaces()` (Unicode spaces to spaces, invisible characters removed),
 `normalizePunctuation()` (typographic quotes, dashes, minus signs), `removeAccents()`, `isUtf8()`, `convertToUtf8()`,
 `stripInvalidUtf8()`, and multibyte `upper()`, `lower()`, `capitalize()`, `title()`.
-
-A normalizer which does not extend `AbstractNormalizer` implements `NormalizerInterface` and resolves its options itself
-with `$this->optionsSchema()->resolve($options)`.
-
-## Options
-
-| `OptionType` | Accepted values                                                                      |
-|--------------|--------------------------------------------------------------------------------------|
-| `String`     | strings                                                                              |
-| `Int`        | integers                                                                             |
-| `Float`      | integers and floats, resolved as floats                                              |
-| `Number`     | integers and floats, resolved as given                                               |
-| `Bool`       | booleans                                                                             |
-| `List`       | lists, whose items may be typed (`itemType`)                                         |
-| `Map`        | arrays, whose values may be typed (`itemType`)                                       |
-| `Mixed`      | anything                                                                             |
-
-`OptionDefinition` also takes `required`, `default`, `nullable`, `allowedValues`, a `validator` (a closure returning an
-error message or null) and free-form `metadata` (e.g. rendering hints for a user interface).

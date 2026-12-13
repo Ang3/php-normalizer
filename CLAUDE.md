@@ -39,8 +39,10 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and every PR: `test
 
 ## Rules
 
-- A normalizer normalizes one value, with no context: it implements `NormalizerInterface` (usually by extending `AbstractNormalizer`), declares its options in an options schema, returns null for null and empty values, and throws a `NormalizationException` with a stable code, a `reason` and structured details.
-- Normalizers are stateless (caches bounded by the configuration only): they normalize very large datasets with a constant memory footprint.
+- A normalizer normalizes one value, with no context: it implements `NormalizerInterface` (usually by extending `AbstractNormalizer`), returns null for null and empty values, and throws a `NormalizationException` with a stable code, a `reason` and structured details.
+- Parameters are named constructor arguments (readonly, with defaults when possible), with backed enums for the closed choices (their values are the strings of a configuration), validated once by the constructor (`InvalidParameterException`). No options array, no schema: describing the configuration belongs to the consumers.
+- One namespace per normalizer, holding its enums (`Number\NumberNormalizer`, `Number\Rounding`); shared enums (`OnInvalid`, `Multiple`) at the root.
+- Normalizers are immutable and stateless: they normalize very large datasets with a constant memory footprint.
 - Dirty values are the norm: Unicode spaces, invisible characters, typographic punctuation, broken encodings.
 - Data which changes over time (countries, currencies, numbering plans...) comes from maintained libraries, never from tables copied in the code.
 - Do not depend on the ETL engine: it depends on this package, through its generic adapter.

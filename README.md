@@ -2,15 +2,14 @@ PHP Normalizer
 ==============
 
 Normalizers of **dirty values**: text, numbers, dates, booleans, emails, IBAN, BIC, URL, UUID, JSON... Each normalizer
-cleans, parses, validates and formats one value, with declarative options checked before use.
+cleans, parses, validates and formats values, with its parameters given to its constructor.
 
 - **Built for dirty data**: Unicode spaces, invisible characters, broken encodings, typographic punctuation, spreadsheet
-  artifacts, decorations ("1 234,50 €", "Tél. : 06…").
+  artifacts, decorations ("1 234,50 €", "IBAN: FR76-…").
 - **Exact**: numbers are parsed on their digits, never through floats.
-- **Declarative options**: every normalizer describes its options (types, defaults, allowed values), validated with
-  precise paths — a configuration screen can be built from them.
+- **Typed parameters**: named arguments and enums, validated once by the constructor.
 - **Structured errors**: a stable code, a reason and details, to report or translate.
-- **Constant memory**: stateless normalizers, for millions of values.
+- **Constant memory**: immutable normalizers, for millions of values.
 - **No dependency.**
 
 Installation
@@ -26,19 +25,23 @@ Usage
 -----
 
 ```php
+use Ang3\Component\Normalizer\Date\DateNormalizer;
 use Ang3\Component\Normalizer\Exception\NormalizationException;
-use Ang3\Component\Normalizer\Generic\DateNormalizer;
-use Ang3\Component\Normalizer\Generic\NumberNormalizer;
+use Ang3\Component\Normalizer\Number\DecimalSeparator;
+use Ang3\Component\Normalizer\Number\NumberNormalizer;
 
-$number = new NumberNormalizer();
-$number->normalize('1 234,50 €', ['decimal_separator' => ',']); // 1234.5
-$number->normalize('(12.50)', ['minor_units' => 2]);           // -1250
+$amount = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma);
+$amount->normalize('1 234,50 €'); // 1234.5
+$amount->normalize('(12,50)');    // -12.5
 
-$date = new DateNormalizer();
-$date->normalize('15/01/2024', ['formats' => ['d/m/Y']]);       // DateTimeImmutable
+$cents = new NumberNormalizer(minorUnits: 2);
+$cents->normalize('19.99');       // 1999
+
+$date = new DateNormalizer(formats: ['d/m/Y']);
+$date->normalize('15/01/2024');   // DateTimeImmutable
 
 try {
-    $number->normalize('twelve');
+    $amount->normalize('twelve');
 } catch (NormalizationException $e) {
     $e->errorCode(); // "invalid_number"
     $e->details();   // ["expected" => "a number"]

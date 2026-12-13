@@ -9,32 +9,20 @@
 
 namespace Ang3\Component\Normalizer;
 
-use Ang3\Component\Normalizer\Exception\InvalidOptionsException;
 use Ang3\Component\Normalizer\Exception\NormalizationException;
-use Ang3\Component\Normalizer\Options\OptionsSchema;
 
 /**
  * Normalizes one value: cleaning, parsing, validation and formatting.
+ *
+ * A normalizer receives its parameters in its constructor (validated once, see InvalidParameterException), then
+ * normalizes any number of values. Normalizers are immutable and keep no state growing with the data.
  */
 interface NormalizerInterface
 {
     /**
-     * Unique name of the normalizer, e.g. "email".
-     */
-    public function name(): string;
-
-    /**
-     * Declares the options, so that they can be validated before use and described (e.g. by a user interface).
-     */
-    public function optionsSchema(): OptionsSchema;
-
-    /**
      * Null and empty values are returned as null.
      *
-     * @param array<array-key, mixed> $options options, resolved against self::optionsSchema()
-     *
-     * @throws InvalidOptionsException when the options are invalid
-     * @throws NormalizationException  when the value cannot be normalized
+     * @throws NormalizationException when the value cannot be normalized
      */
-    public function normalize(mixed $value, array $options = []): mixed;
+    public function normalize(mixed $value): mixed;
 }

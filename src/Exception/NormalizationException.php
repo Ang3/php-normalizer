@@ -26,6 +26,7 @@ class NormalizationException extends \RuntimeException implements ExceptionInter
         string $message,
         private readonly mixed $value = null,
         private readonly string $errorCode = self::DEFAULT_CODE,
+        /** @var class-string|null */
         private readonly ?string $normalizer = null,
         private readonly array $details = [],
         ?\Throwable $previous = null,
@@ -50,7 +51,9 @@ class NormalizationException extends \RuntimeException implements ExceptionInter
     }
 
     /**
-     * Name of the normalizer which rejected the value.
+     * Class of the normalizer which rejected the value.
+     *
+     * @return class-string|null
      */
     public function normalizer(): ?string
     {
