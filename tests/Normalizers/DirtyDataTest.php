@@ -55,9 +55,8 @@ final class DirtyDataTest extends TestCase
     {
         yield 'typographic minus sign' => ["\u{2212}12,50", ['decimal_separator' => ','], -12.5];
         yield 'en dash and space' => ["\u{2013} 12", [], -12];
-        yield 'leading currency code' => ['EUR 1 234,50', ['decimal_separator' => ','], 1234.5];
-        yield 'trailing lowercase currency code' => ['1 234,50 eur', ['decimal_separator' => ','], 1234.5];
-        yield 'Windows-1252 euro sign' => ["12,50 \x80", ['decimal_separator' => ','], 12.5];
+        yield 'stripped percent sign' => ['12,5 %', ['decimal_separator' => ',', 'strip_characters' => ['%']], 12.5];
+        yield 'Windows-1252 no-break space' => ["1\xA0234,50", ['decimal_separator' => ','], 1234.5];
         yield 'typographic apostrophe as thousands separator' => ["1\u{2019}234.50", ['thousands_separators' => ["'"]], 1234.5];
         yield 'invisible characters' => ["\u{FEFF}1\u{200B}234", [], 1234];
         yield 'blank' => ["\u{00A0} ", [], null];
@@ -79,6 +78,9 @@ final class DirtyDataTest extends TestCase
     {
         yield 'currency code alone' => ['USD'];
         yield 'currency symbol alone' => ['€'];
+        // An amount with its currency is the job of a money normalizer
+        yield 'amount with a currency symbol' => ['12,50 €'];
+        yield 'amount with a currency code' => ['EUR 12.50'];
         yield 'word containing a currency code' => ['EURO'];
     }
 

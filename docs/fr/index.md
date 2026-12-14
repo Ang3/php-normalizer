@@ -73,6 +73,6 @@ use Ang3\Component\Normalizer\OnInvalid;
 
 Un normaliseur ne sait pas d'où viennent ses paramètres. Pour configurer des normaliseurs à partir de données (un fichier
 JSON, une base de données, un formulaire), faites correspondre les options aux arguments nommés du constructeur et les
-chaînes aux enums (`Rounding::from()`), comme le fait l'intégration ETL de `ang3/php-etl-engine`.
+chaînes aux enums (`Rounding::from()`).
 
 Suite : [Référence des normaliseurs génériques](normalizers.md)

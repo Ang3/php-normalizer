@@ -117,8 +117,6 @@ Parses a number written in any common notation. **Computations are made on the d
 | `$decimalSeparator` | `DecimalSeparator` | `DecimalSeparator::Dot` | `.`, `,` or `auto` (see below). |
 | `$thousandsSeparators` | `list<string>` | `[]` | Characters removed from the number, e.g. `[","]` or `["'"]`. |
 | `$stripWhitespace` | `bool` | `true` | Remove every space, Unicode ones included (`"1 234"`). |
-| `$stripCurrencySymbols` | `bool` | `true` | Remove €, $, £, ¥... |
-| `$currencyCodes` | `list<string>` | `self::CURRENCY_CODES` | ISO codes removed before or after the number (`EUR 12`, `12 eur`); `[]` to keep them. |
 | `$stripCharacters` | `list<string>` | `[]` | Other characters to remove, e.g. `["%"]`. |
 | `$allowLeadingPlus` | `bool` | `true` | Accept `+12`. |
 | `$allowTrailingMinus` | `bool` | `true` | Accept `12-` (negative). |
@@ -126,7 +124,7 @@ Parses a number written in any common notation. **Computations are made on the d
 | `$allowNegative` | `bool` | `true` | Reject negative numbers when false. |
 | `$allowExponent` | `bool` | `false` | Accept `1.5E3` (exponents from -400 to 400). |
 | `$inputScale` | `int` | `0` | Number of implied decimals of the input: with 2, `"1999"` is 19.99. |
-| `$minorUnits` | `?int` | `null` | Return an integer in minor units: with 2, `"19,99"` gives `1999`. |
+| `$minorUnits` | `?int` | `null` | Return an integer with this number of implied decimals (fixed point): with 3, `"1,25"` gives `1250`. |
 | `$precision` | `?int` | `null` | Number of decimals of the result. |
 | `$rounding` | `Rounding` | `Rounding::Error` | When digits must be dropped: `error`, `half_up` (half away from zero), `half_even`, `down` (toward zero), `up` (away from zero). |
 | `$output` | `NumberOutput` | `NumberOutput::Auto` | `auto` (integer without decimals, float otherwise), `int`, `float` or `string` (exact decimal string). Ignored with `$minorUnits`. |
@@ -139,14 +137,17 @@ separator occurring several times is a thousands separator (`1.234.567`), occurr
 Typographic minus signs and dashes (`−12`, `– 12`) are read as minus signs, typographic apostrophes as apostrophes, and a
 value which is not valid UTF-8 is read as Windows-1252.
 
-Empty values return null; a value made of decoration only (`EUR`, `€`) is invalid. Errors: `invalid_number` (with
+Empty values return null; a value made of stripped characters only (`%`) is invalid. A currency is not stripped: an
+amount with its currency (`12,50 €`) is invalid, and is the job of a money normalizer (`ang3/php-money-normalizer`). Errors: `invalid_number` (with
 `expected`, `min`, `max` or `decimals` in the details).
 
 ```php
-// "1 234,50 €" → 123450 (cents)
-new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, minorUnits: 2);
-// "1999" (cents in the file) → 19.99
-new NumberNormalizer(inputScale: 2);
+// "1,25" (kilograms) → 1250 (grams, an integer)
+new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, minorUnits: 3);
+// "1250" (grams in the file) → 1.25 (kilograms)
+new NumberNormalizer(inputScale: 3);
+// "12,5 %" → 12.5
+new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, stripCharacters: ['%']);
 // "2.345" → 2.35
 new NumberNormalizer(precision: 2, rounding: Rounding::HalfUp);
 ```
@@ -366,8 +367,9 @@ Values coming from third parties are rarely clean. The normalizers are built for
   narrow, thin...) become regular spaces — everywhere, not only in `CleanNormalizer`.
 - **Typography**: typographic minus signs, dashes and apostrophes are understood by `NumberNormalizer` and `DateNormalizer`;
   `CleanNormalizer` can normalize them (`$normalizePunctuation`).
-- **Decorations**: currency symbols and codes, spaces, percent signs (`$stripCharacters`) are removed from numbers, but a
-  value made of decoration only is reported as invalid instead of becoming null silently.
+- **Decorations**: spaces and the characters given to `$stripCharacters` (percent signs, units) are removed from numbers,
+  but a value made of them only is reported as invalid instead of becoming null silently. Currencies are not: amounts
+  are normalized by `ang3/php-money-normalizer`.
 - **Spreadsheets**: serial dates (`DateNormalizer`, `$spreadsheetSerial`), text markers (`CleanNormalizer`, `$stripLeadingApostrophe`).
 - **Case, accents and spacing**: `MapNormalizer` and `BooleanNormalizer` compare trimmed values, with inner spaces collapsed,
   case-insensitively, and accent-insensitively on demand (`$ignoreAccents`).

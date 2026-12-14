@@ -27,19 +27,22 @@ final class DocumentationTest extends TestCase
 {
     public function testReadme(): void
     {
-        $amount = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma);
-        self::assertSame(1234.5, $amount->normalize('1 234,50 €'));
-        self::assertSame(-12.5, $amount->normalize('(12,50)'));
+        $number = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma);
+        self::assertSame(1234.5, $number->normalize('1 234,50'));
+        self::assertSame(-12.5, $number->normalize('(12,50)'));
 
-        $cents = new NumberNormalizer(minorUnits: 2);
-        self::assertSame(1999, $cents->normalize('19.99'));
+        $percent = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, stripCharacters: ['%']);
+        self::assertSame(12.5, $percent->normalize('12,5 %'));
+
+        $grams = new NumberNormalizer(minorUnits: 3);
+        self::assertSame(1250, $grams->normalize('1.25'));
 
         $date = (new DateNormalizer(formats: ['d/m/Y']))->normalize('15/01/2024');
         self::assertInstanceOf(\DateTimeImmutable::class, $date);
         self::assertSame('2024-01-15', $date->format('Y-m-d'));
 
         try {
-            $amount->normalize('twelve');
+            $number->normalize('twelve');
             self::fail('An exception was expected.');
         } catch (NormalizationException $e) {
             self::assertSame('invalid_number', $e->errorCode());

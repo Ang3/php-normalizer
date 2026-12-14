@@ -26,7 +26,7 @@ final class NumberNormalizerTest extends TestCase
         yield 'integer string' => ['42', [], 42];
         yield 'decimal string' => ['19.99', [], 19.99];
         yield 'comma decimal' => ['19,99', ['decimal_separator' => ','], 19.99];
-        yield 'spaces and currency' => [" 1 234,50\u{00A0}€ ", ['decimal_separator' => ','], 1234.5];
+        yield 'spaces and stripped unit' => [" 1 234,50\u{00A0}kg ", ['decimal_separator' => ',', 'strip_characters' => ['kg']], 1234.5];
         yield 'narrow no-break space' => ["1\u{202F}234", [], 1234];
         yield 'thousands separators' => ['1,234,567.89', ['thousands_separators' => [',']], 1234567.89];
         yield 'swiss notation' => ["1'234.50", ['thousands_separators' => ["'"]], 1234.5];

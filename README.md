@@ -12,7 +12,7 @@ Normalizers of **dirty values**: text, numbers, dates, booleans, emails, IBAN, B
 cleans, parses, validates and formats values, with its parameters given to its constructor.
 
 - **Built for dirty data**: Unicode spaces, invisible characters, broken encodings, typographic punctuation, spreadsheet
-  artifacts, decorations ("1 234,50 €", "IBAN: FR76-…").
+  artifacts, decorations ("12,5 %", "IBAN: FR76-…").
 - **Exact**: numbers are parsed on their digits, never through floats.
 - **Typed parameters**: named arguments and enums, validated once by the constructor.
 - **Structured errors**: a stable code, a reason and details, to report or translate.
@@ -38,25 +38,29 @@ use Ang3\Component\Normalizer\Exception\NormalizationException;
 use Ang3\Component\Normalizer\Number\DecimalSeparator;
 use Ang3\Component\Normalizer\Number\NumberNormalizer;
 
-$amount = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma);
-$amount->normalize('1 234,50 €'); // 1234.5
-$amount->normalize('(12,50)');    // -12.5
+$number = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma);
+$number->normalize('1 234,50');   // 1234.5
+$number->normalize('(12,50)');    // -12.5 (accounting notation)
 
-$cents = new NumberNormalizer(minorUnits: 2);
-$cents->normalize('19.99');       // 1999
+$percent = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, stripCharacters: ['%']);
+$percent->normalize('12,5 %');    // 12.5
+
+$grams = new NumberNormalizer(minorUnits: 3);
+$grams->normalize('1.25');        // 1250 (kilograms stored as grams)
 
 $date = new DateNormalizer(formats: ['d/m/Y']);
 $date->normalize('15/01/2024');   // DateTimeImmutable
 
 try {
-    $amount->normalize('twelve');
+    $number->normalize('twelve');
 } catch (NormalizationException $e) {
     $e->errorCode(); // "invalid_number"
     $e->details();   // ["expected" => "a number"]
 }
 ```
 
-Other normalizers, with their own dependencies: `ang3/php-intl-normalizer` (countries, currencies, languages),
+Amounts with their currency are normalized by `ang3/php-money-normalizer`. Other normalizers, with their own
+dependencies: `ang3/php-intl-normalizer` (countries, currencies, languages),
 `ang3/php-phone-normalizer`, `ang3/php-money-normalizer`, `ang3/php-person-name-normalizer`.
 
 Documentation

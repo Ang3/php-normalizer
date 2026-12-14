@@ -20,9 +20,8 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  * - $decimalSeparator: ".", "," or "auto" (both "." and "," present: the last one is decimal; a single separator
  *   occurring several times is a thousands separator, occurring once it is decimal — so "1,234" reads 1.234);
  * - $thousandsSeparators: characters removed from the number (e.g. [",", "'"]);
- * - $stripWhitespace removes every space, Unicode ones included; $stripCurrencySymbols removes €, $, £...;
- *   $currencyCodes lists the ISO codes removed at the start or the end (EUR, USD... by default, [] to keep them);
- *   $stripCharacters removes any other character (e.g. "%");
+ * - $stripWhitespace removes every space, Unicode ones included; $stripCharacters removes other characters (e.g. "%",
+ *   or a unit). Amounts with their currency are the job of a money normalizer (e.g. ang3/php-money-normalizer);
  * - typographic minus signs and dashes are read as minus signs, typographic apostrophes as apostrophes, and a value
  *   which is not valid UTF-8 is read as Windows-1252;
  * - negative notations: "-1", "1-" ($allowTrailingMinus), "(1)" ($allowParentheses); "+1" ($allowLeadingPlus);
@@ -30,7 +29,7 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  * - $inputScale: number of implied decimals of the input (e.g. 2: "1999" is 19.99).
  *
  * Output parameters:
- * - $minorUnits: returns an integer in minor units (e.g. 2: "19,99" gives 1999);
+ * - $minorUnits: returns an integer with this number of implied decimals, in fixed point (e.g. 3: "1,25" gives 1250);
  * - $precision: number of decimals of the result;
  * - $rounding when digits must be dropped: "error" (default), "half_up" (half away from zero), "half_even",
  *   "down" (toward zero) or "up" (away from zero);
@@ -42,23 +41,17 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  */
 final class NumberNormalizer extends AbstractNormalizer
 {
-    public const CURRENCY_CODES = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CNY', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'TRY', 'RUB', 'UAH', 'INR', 'BRL', 'MXN', 'ARS', 'ZAR', 'MAD', 'DZD', 'TND', 'XOF', 'XAF', 'XPF', 'ILS', 'AED', 'SAR', 'KRW'];
-
-    private const CURRENCY_SYMBOLS = ['€', '$', '£', '¥', '¤', '₹', '₽', '₩', '₺', '₪', '₫', '₦', '₱', '฿', '₴', '₸', '₼', '₾', '¢'];
     private const INT_MAX_DIGITS = '9223372036854775807';
     private const MAX_EXPONENT = 400;
 
     /**
      * @param list<string> $thousandsSeparators
-     * @param list<string> $currencyCodes
      * @param list<string> $stripCharacters
      */
     public function __construct(
         private readonly DecimalSeparator $decimalSeparator = DecimalSeparator::Dot,
         private readonly array $thousandsSeparators = [],
         private readonly bool $stripWhitespace = true,
-        private readonly bool $stripCurrencySymbols = true,
-        private readonly array $currencyCodes = self::CURRENCY_CODES,
         private readonly array $stripCharacters = [],
         private readonly bool $allowLeadingPlus = true,
         private readonly bool $allowTrailingMinus = true,
@@ -74,7 +67,6 @@ final class NumberNormalizer extends AbstractNormalizer
         private readonly int|float|null $max = null,
     ) {
         self::assertStringList('thousandsSeparators', $thousandsSeparators);
-        self::assertStringList('currencyCodes', $currencyCodes);
         self::assertStringList('stripCharacters', $stripCharacters);
         self::check($inputScale >= 0, 'inputScale', 'The input scale must be a positive integer.');
         self::check(null === $minorUnits || $minorUnits >= 0, 'minorUnits', 'The minor units must be a positive integer.');
@@ -166,21 +158,13 @@ final class NumberNormalizer extends AbstractNormalizer
             return null;
         }
 
-        $string = $this->stripCurrencyCodes($string, $this->currencyCodes);
-
         if ($this->stripWhitespace) {
             $string = preg_replace('/\s+/u', '', $string) ?? $string;
         }
 
-        $stripped = $this->stripCharacters;
+        $string = trim(str_replace($this->stripCharacters, '', $string));
 
-        if ($this->stripCurrencySymbols) {
-            array_push($stripped, ...self::CURRENCY_SYMBOLS);
-        }
-
-        $string = trim(str_replace($stripped, '', $string));
-
-        // Only decoration (e.g. "EUR", "€"): not an empty value but an invalid number
+        // Only stripped characters (e.g. "%"): not an empty value but an invalid number
         if ('' === $string) {
             throw $this->invalidNumber($value, 'a number');
         }
@@ -206,22 +190,6 @@ final class NumberNormalizer extends AbstractNormalizer
         }
 
         return [$negative, $integer, $fraction];
-    }
-
-    /**
-     * Removes a currency code written before or after the number (e.g. "EUR 12" or "12 eur").
-     *
-     * @param list<string> $codes
-     */
-    private function stripCurrencyCodes(string $string, array $codes): string
-    {
-        if ([] === $codes) {
-            return $string;
-        }
-
-        $alternatives = implode('|', array_map(static fn (string $code): string => preg_quote($code, '/'), $codes));
-
-        return trim(preg_replace(sprintf('/^(?:%1$s)(?![a-z])|(?<![a-z])(?:%1$s)$/i', $alternatives), '', $string) ?? $string);
     }
 
     /**

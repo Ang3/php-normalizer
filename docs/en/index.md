@@ -72,7 +72,6 @@ use Ang3\Component\Normalizer\OnInvalid;
 ### Configuration
 
 A normalizer does not know where its parameters come from. To configure normalizers from data (a JSON file, a database,
-a form), map the options to the named arguments of the constructor and the strings to the enums (`Rounding::from()`), as
-the ETL integration of `ang3/php-etl-engine` does.
+a form), map the options to the named arguments of the constructor and the strings to the enums (`Rounding::from()`).
 
 Next: [Generic normalizers reference](normalizers.md)

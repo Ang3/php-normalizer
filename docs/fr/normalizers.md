@@ -119,8 +119,6 @@ par un flottant** : `"19,99"` avec 2 unités mineures donne toujours `1999`.
 | `$decimalSeparator` | `DecimalSeparator` | `DecimalSeparator::Dot` | `.`, `,` ou `auto` (voir ci-dessous). |
 | `$thousandsSeparators` | `list<string>` | `[]` | Caractères retirés du nombre, par exemple `[","]` ou `["'"]`. |
 | `$stripWhitespace` | `bool` | `true` | Retirer tous les espaces, Unicode compris (`"1 234"`). |
-| `$stripCurrencySymbols` | `bool` | `true` | Retirer €, $, £, ¥… |
-| `$currencyCodes` | `list<string>` | `self::CURRENCY_CODES` | Codes ISO retirés avant ou après le nombre (`EUR 12`, `12 eur`) ; `[]` pour les conserver. |
 | `$stripCharacters` | `list<string>` | `[]` | Autres caractères à retirer, par exemple `["%"]`. |
 | `$allowLeadingPlus` | `bool` | `true` | Accepter `+12`. |
 | `$allowTrailingMinus` | `bool` | `true` | Accepter `12-` (négatif). |
@@ -128,7 +126,7 @@ par un flottant** : `"19,99"` avec 2 unités mineures donne toujours `1999`.
 | `$allowNegative` | `bool` | `true` | Refuser les nombres négatifs si false. |
 | `$allowExponent` | `bool` | `false` | Accepter `1.5E3` (exposants de -400 à 400). |
 | `$inputScale` | `int` | `0` | Nombre de décimales implicites de l'entrée : avec 2, `"1999"` vaut 19,99. |
-| `$minorUnits` | `?int` | `null` | Renvoyer un entier en unités mineures : avec 2, `"19,99"` donne `1999`. |
+| `$minorUnits` | `?int` | `null` | Renvoyer un entier avec ce nombre de décimales implicites (virgule fixe) : avec 3, `"1,25"` donne `1250`. |
 | `$precision` | `?int` | `null` | Nombre de décimales du résultat. |
 | `$rounding` | `Rounding` | `Rounding::Error` | Quand des chiffres doivent être supprimés : `error`, `half_up` (demi à l'opposé de zéro), `half_even`, `down` (vers zéro), `up` (à l'opposé de zéro). |
 | `$output` | `NumberOutput` | `NumberOutput::Auto` | `auto` (entier sans décimale, flottant sinon), `int`, `float` ou `string` (chaîne décimale exacte). Ignoré avec `$minorUnits`. |
@@ -141,14 +139,18 @@ décimal (`12,5` — donc `1,234` vaut 1,234 : préférez un séparateur explici
 Les signes moins et tirets typographiques (`−12`, `– 12`) sont lus comme des signes moins, les apostrophes typographiques
 comme des apostrophes, et une valeur qui n'est pas en UTF-8 valide est lue en Windows-1252.
 
-Une valeur vide donne null ; une valeur faite uniquement de décorations (`EUR`, `€`) est invalide. Erreurs :
+Une valeur vide donne null ; une valeur faite uniquement de caractères retirés (`%`) est invalide. Une devise n'est pas
+retirée : un montant avec sa devise (`12,50 €`) est invalide, et relève d'un normaliseur de montants
+(`ang3/php-money-normalizer`). Erreurs :
 `invalid_number` (avec `expected`, `min`, `max` ou `decimals` dans les détails).
 
 ```php
-// "1 234,50 €" → 123450 (centimes)
-new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, minorUnits: 2);
-// "1999" (centimes dans le fichier) → 19.99
-new NumberNormalizer(inputScale: 2);
+// "1,25" (kilogrammes) → 1250 (grammes, un entier)
+new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, minorUnits: 3);
+// "1250" (grammes dans le fichier) → 1.25 (kilogrammes)
+new NumberNormalizer(inputScale: 3);
+// "12,5 %" → 12.5
+new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, stripCharacters: ['%']);
 // "2.345" → 2.35
 new NumberNormalizer(precision: 2, rounding: Rounding::HalfUp);
 ```
@@ -370,8 +372,9 @@ Les valeurs venant de tiers sont rarement propres. Les normaliseurs sont conçus
   espaces Unicode (insécable, fine…) deviennent des espaces simples — partout, pas seulement dans `CleanNormalizer`.
 - **Typographie** : les signes moins, tirets et apostrophes typographiques sont compris par `NumberNormalizer` et `DateNormalizer` ; `CleanNormalizer`
   peut les normaliser (`$normalizePunctuation`).
-- **Décorations** : les symboles et codes de devise, les espaces, les signes pourcentage (`$stripCharacters`) sont retirés
-  des nombres, mais une valeur faite uniquement de décorations est signalée invalide au lieu de devenir null en silence.
+- **Décorations** : les espaces et les caractères donnés à `$stripCharacters` (signes pourcentage, unités) sont retirés
+  des nombres, mais une valeur faite uniquement de ces caractères est signalée invalide au lieu de devenir null en
+  silence. Les devises ne le sont pas : les montants sont normalisés par `ang3/php-money-normalizer`.
 - **Tableurs** : dates en numéro de série (`DateNormalizer`, `$spreadsheetSerial`), marqueurs de texte (`CleanNormalizer`,
   `$stripLeadingApostrophe`).
 - **Casse, accents et espacement** : `MapNormalizer` et `BooleanNormalizer` comparent des valeurs sans espaces superflus, espaces internes
