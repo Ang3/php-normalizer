@@ -121,8 +121,8 @@ par un flottant** : `"19,99"` avec 2 unités mineures donne toujours `1999`.
 | `$stripWhitespace` | `bool` | `true` | Retirer tous les espaces, Unicode compris (`"1 234"`). |
 | `$stripCharacters` | `list<string>` | `[]` | Autres caractères à retirer, par exemple `["%"]`. |
 | `$allowLeadingPlus` | `bool` | `true` | Accepter `+12`. |
-| `$allowTrailingMinus` | `bool` | `true` | Accepter `12-` (négatif). |
-| `$allowParentheses` | `bool` | `true` | Accepter `(12)` (négatif, notation comptable). |
+| `$allowTrailingMinus` | `bool` | `false` | Accepter `12-` comme -12 (signe moins après le nombre, exports de certains ERP). |
+| `$allowParentheses` | `bool` | `false` | Accepter `(12)` comme -12 (notation comptable : états financiers, format « Comptabilité » des tableurs). |
 | `$allowNegative` | `bool` | `true` | Refuser les nombres négatifs si false. |
 | `$allowExponent` | `bool` | `false` | Accepter `1.5E3` (exposants de -400 à 400). |
 | `$inputScale` | `int` | `0` | Nombre de décimales implicites de l'entrée : avec 2, `"1999"` vaut 19,99. |
@@ -139,6 +139,11 @@ décimal (`12,5` — donc `1,234` vaut 1,234 : préférez un séparateur explici
 Les signes moins et tirets typographiques (`−12`, `– 12`) sont lus comme des signes moins, les apostrophes typographiques
 comme des apostrophes, et une valeur qui n'est pas en UTF-8 valide est lue en Windows-1252.
 
+**Les notations comptables** sont désactivées par défaut, car elles changent le signe d'une valeur écrite sans signe
+moins : un nombre entre parenthèses `(12,50)` (états financiers, format « Comptabilité » des tableurs) et un nombre suivi
+d'un signe moins `12,50-` (exports de certains ERP) sont invalides, sauf si `$allowParentheses` ou `$allowTrailingMinus`
+les active pour une source qui les utilise ; tous deux donnent alors -12.5.
+
 Une valeur vide donne null ; une valeur faite uniquement de caractères retirés (`%`) est invalide. Une devise n'est pas
 retirée : un montant avec sa devise (`12,50 €`) est invalide, et relève d'un normaliseur de montants
 (`ang3/php-money-normalizer`). Erreurs :
@@ -153,6 +158,8 @@ new NumberNormalizer(inputScale: 3);
 new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, stripCharacters: ['%']);
 // "2.345" → 2.35
 new NumberNormalizer(precision: 2, rounding: Rounding::HalfUp);
+// "(12,50)" et "12,50-" → -12.5 (source comptable)
+new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, allowParentheses: true, allowTrailingMinus: true);
 ```
 
 ## BooleanNormalizer

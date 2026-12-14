@@ -29,7 +29,15 @@ final class DocumentationTest extends TestCase
     {
         $number = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma);
         self::assertSame(1234.5, $number->normalize('1 234,50'));
-        self::assertSame(-12.5, $number->normalize('(12,50)'));
+        try {
+            $number->normalize('(12,50)');
+            self::fail('Parentheses were expected to be rejected by default.');
+        } catch (NormalizationException) {
+        }
+
+        $accounting = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, allowParentheses: true, allowTrailingMinus: true);
+        self::assertSame(-12.5, $accounting->normalize('(12,50)'));
+        self::assertSame(-12.5, $accounting->normalize('12,50-'));
 
         $percent = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, stripCharacters: ['%']);
         self::assertSame(12.5, $percent->normalize('12,5 %'));

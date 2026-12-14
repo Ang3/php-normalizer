@@ -24,7 +24,9 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  *   or a unit). Amounts with their currency are the job of a money normalizer (e.g. ang3/php-money-normalizer);
  * - typographic minus signs and dashes are read as minus signs, typographic apostrophes as apostrophes, and a value
  *   which is not valid UTF-8 is read as Windows-1252;
- * - negative notations: "-1", "1-" ($allowTrailingMinus), "(1)" ($allowParentheses); "+1" ($allowLeadingPlus);
+ * - negative notations: "-1"; the accounting notations "(1)" ($allowParentheses, accounting statements and the
+ *   "Accounting" format of spreadsheets) and "1-" ($allowTrailingMinus, exports of some ERP), both disabled by default
+ *   as they change the sign of a value written without minus sign; "+1" ($allowLeadingPlus);
  *   $allowNegative rejects negative numbers; $allowExponent accepts "1.5E3";
  * - $inputScale: number of implied decimals of the input (e.g. 2: "1999" is 19.99).
  *
@@ -54,8 +56,8 @@ final class NumberNormalizer extends AbstractNormalizer
         private readonly bool $stripWhitespace = true,
         private readonly array $stripCharacters = [],
         private readonly bool $allowLeadingPlus = true,
-        private readonly bool $allowTrailingMinus = true,
-        private readonly bool $allowParentheses = true,
+        private readonly bool $allowTrailingMinus = false,
+        private readonly bool $allowParentheses = false,
         private readonly bool $allowNegative = true,
         private readonly bool $allowExponent = false,
         private readonly int $inputScale = 0,

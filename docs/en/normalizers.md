@@ -119,8 +119,8 @@ Parses a number written in any common notation. **Computations are made on the d
 | `$stripWhitespace` | `bool` | `true` | Remove every space, Unicode ones included (`"1 234"`). |
 | `$stripCharacters` | `list<string>` | `[]` | Other characters to remove, e.g. `["%"]`. |
 | `$allowLeadingPlus` | `bool` | `true` | Accept `+12`. |
-| `$allowTrailingMinus` | `bool` | `true` | Accept `12-` (negative). |
-| `$allowParentheses` | `bool` | `true` | Accept `(12)` (negative, accounting notation). |
+| `$allowTrailingMinus` | `bool` | `false` | Accept `12-` as -12 (minus sign after the number, exports of some ERP). |
+| `$allowParentheses` | `bool` | `false` | Accept `(12)` as -12 (accounting notation: accounting statements, "Accounting" format of spreadsheets). |
 | `$allowNegative` | `bool` | `true` | Reject negative numbers when false. |
 | `$allowExponent` | `bool` | `false` | Accept `1.5E3` (exponents from -400 to 400). |
 | `$inputScale` | `int` | `0` | Number of implied decimals of the input: with 2, `"1999"` is 19.99. |
@@ -137,6 +137,11 @@ separator occurring several times is a thousands separator (`1.234.567`), occurr
 Typographic minus signs and dashes (`−12`, `– 12`) are read as minus signs, typographic apostrophes as apostrophes, and a
 value which is not valid UTF-8 is read as Windows-1252.
 
+**Accounting notations** are disabled by default, as they change the sign of a value written without minus sign: a
+number between parentheses `(12,50)` (accounting statements, "Accounting" format of spreadsheets) and a number followed
+by a minus sign `12,50-` (exports of some ERP) are invalid, unless `$allowParentheses` or `$allowTrailingMinus` enables
+them for a source using them; both then read -12.5.
+
 Empty values return null; a value made of stripped characters only (`%`) is invalid. A currency is not stripped: an
 amount with its currency (`12,50 €`) is invalid, and is the job of a money normalizer (`ang3/php-money-normalizer`). Errors: `invalid_number` (with
 `expected`, `min`, `max` or `decimals` in the details).
@@ -150,6 +155,8 @@ new NumberNormalizer(inputScale: 3);
 new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, stripCharacters: ['%']);
 // "2.345" → 2.35
 new NumberNormalizer(precision: 2, rounding: Rounding::HalfUp);
+// "(12,50)" and "12,50-" → -12.5 (accounting source)
+new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, allowParentheses: true, allowTrailingMinus: true);
 ```
 
 ## BooleanNormalizer

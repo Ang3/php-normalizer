@@ -40,7 +40,13 @@ use Ang3\Component\Normalizer\Number\NumberNormalizer;
 
 $number = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma);
 $number->normalize('1 234,50');   // 1234.5
-$number->normalize('(12,50)');    // -12.5 (accounting notation)
+$number->normalize('(12,50)');    // error: parentheses are not a number by default
+
+// Accounting notations, enabled explicitly: a negative number between parentheses
+// (accounting statements, "Accounting" format of spreadsheets) or followed by a minus sign (ERP exports)
+$accounting = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, allowParentheses: true, allowTrailingMinus: true);
+$accounting->normalize('(12,50)'); // -12.5
+$accounting->normalize('12,50-');  // -12.5
 
 $percent = new NumberNormalizer(decimalSeparator: DecimalSeparator::Comma, stripCharacters: ['%']);
 $percent->normalize('12,5 %');    // 12.5

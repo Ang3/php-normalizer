@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `DateNormalizer::$time` is an enum, `TimeOfDay` (`keep`, `start_of_day`, `end_of_day`, `noon`, `fixed`); a fixed time
   is given by the new `$fixedTime` parameter (`"HH:MM[:SS]"`), required with `TimeOfDay::Fixed`.
+- `NumberNormalizer`: the accounting notations of negative numbers, `(12.50)` (`$allowParentheses`) and `12.50-`
+  (`$allowTrailingMinus`), are disabled by default: they change the sign of a value written without minus sign, and are
+  enabled explicitly for accounting sources.
 - The documentation presents the normalizers as a standalone library, without reference to any consumer.
 
 ## [0.1.0] - 2026-12-14

@@ -34,8 +34,8 @@ final class NumberNormalizerTest extends TestCase
         yield 'auto repeated separator' => ['1.234.567', ['decimal_separator' => 'auto'], 1234567];
         yield 'auto single separator' => ['12,5', ['decimal_separator' => 'auto'], 12.5];
         yield 'leading minus' => ['-12.5', [], -12.5];
-        yield 'trailing minus' => ['12,50-', ['decimal_separator' => ','], -12.5];
-        yield 'parentheses' => ['(12.50)', [], -12.5];
+        yield 'trailing minus' => ['12,50-', ['decimal_separator' => ',', 'allow_trailing_minus' => true], -12.5];
+        yield 'parentheses' => ['(12.50)', ['allow_parentheses' => true], -12.5];
         yield 'leading plus' => ['+3', [], 3];
         yield 'leading dot' => ['.5', [], 0.5];
         yield 'negative zero' => ['-0', [], 0];
@@ -85,8 +85,8 @@ final class NumberNormalizerTest extends TestCase
         yield 'comma with dot separator' => ['1,5', []];
         yield 'two decimal separators' => ['1.2.3', []];
         yield 'negative not allowed' => ['-1', ['allow_negative' => false]];
-        yield 'trailing minus not allowed' => ['1-', ['allow_trailing_minus' => false]];
-        yield 'parentheses not allowed' => ['(1)', ['allow_parentheses' => false]];
+        yield 'trailing minus not allowed by default' => ['1-', []];
+        yield 'parentheses not allowed by default' => ['(1)', []];
         yield 'leading plus not allowed' => ['+1', ['allow_leading_plus' => false]];
         yield 'exponent not allowed' => ['1E3', []];
         yield 'too many decimals' => ['19.999', ['minor_units' => 2]];
