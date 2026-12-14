@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `NumberNormalizer`: the accounting notations of negative numbers, `(12.50)` (`$allowParentheses`) and `12.50-`
   (`$allowTrailingMinus`), are disabled by default: they change the sign of a value written without minus sign, and are
   enabled explicitly for accounting sources.
+- `AsciiNormalizer`: the characters without transliteration are replaced by `?` by default
+  (`RemainingCharacters::Replace`) instead of removed, so that the loss stays visible.
 - The documentation presents the normalizers as a standalone library, without reference to any consumer.
 
 ## [0.1.0] - 2026-12-14

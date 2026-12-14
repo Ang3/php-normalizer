@@ -321,9 +321,12 @@ Replaces substrings, in order, without regular expression (`RegexReplaceNormaliz
 Transliterates to ASCII with symfony/string (`Élodie Œuvre` → `Elodie OEuvre`, `ß` → `ss`, `€` → `EUR`), typographic
 punctuation normalized. With ext-intl, the non-Latin scripts are transliterated too (`Москва` → `Moskva`).
 
+The characters without transliteration are replaced by `$replacement` (`?`) by default, so that the loss stays
+visible: `RemainingCharacters::Remove` drops them silently, `Keep` leaves them.
+
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `$remaining` | `RemainingCharacters` | `RemainingCharacters::Remove` | Characters still not ASCII: `remove`, `replace` or `keep`. |
+| `$remaining` | `RemainingCharacters` | `RemainingCharacters::Replace` | Characters still not ASCII (emojis, non-Latin scripts without ext-intl): `replace` (visible loss), `remove` or `keep`. |
 | `$replacement` | `string` | `'?'` | Replacement of the remaining characters. |
 
 ## KeepCharactersNormalizer

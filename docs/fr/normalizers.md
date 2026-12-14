@@ -326,9 +326,12 @@ valeurs entières).
 Translittère en ASCII avec symfony/string (`Élodie Œuvre` → `Elodie OEuvre`, `ß` → `ss`, `€` → `EUR`), ponctuation
 typographique normalisée. Avec ext-intl, les écritures non latines sont aussi translittérées (`Москва` → `Moskva`).
 
+Les caractères sans translittération sont remplacés par `$replacement` (`?`) par défaut, pour que la perte reste
+visible : `RemainingCharacters::Remove` les supprime sans trace, `Keep` les laisse.
+
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
-| `$remaining` | `RemainingCharacters` | `RemainingCharacters::Remove` | Caractères toujours hors ASCII : `remove`, `replace` ou `keep`. |
+| `$remaining` | `RemainingCharacters` | `RemainingCharacters::Replace` | Caractères toujours hors ASCII (emojis, écritures non latines sans ext-intl) : `replace` (perte visible), `remove` ou `keep`. |
 | `$replacement` | `string` | `'?'` | Remplacement des caractères restants. |
 
 ## KeepCharactersNormalizer

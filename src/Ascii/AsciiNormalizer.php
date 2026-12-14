@@ -17,13 +17,13 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  * "Elodie OEuvre").
  *
  * The transliteration relies on symfony/string (with ext-intl, it covers the non-Latin scripts too) and typographic
- * punctuation is normalized; $remaining decides what happens to the characters still not ASCII: "remove" (default), "replace" (by
- * $replacement) or "keep". Null is returned unchanged.
+ * punctuation is normalized; $remaining decides what happens to the characters still not ASCII: "replace" (default, by
+ * $replacement, so that the loss stays visible), "remove" or "keep". Null is returned unchanged.
  */
 final class AsciiNormalizer extends AbstractNormalizer
 {
     public function __construct(
-        private readonly RemainingCharacters $remaining = RemainingCharacters::Remove,
+        private readonly RemainingCharacters $remaining = RemainingCharacters::Replace,
         private readonly string $replacement = '?',
     ) {
     }
