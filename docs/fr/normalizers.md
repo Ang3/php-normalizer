@@ -177,7 +177,8 @@ Lit des dates et des dates-heures. Renvoie un `DateTimeImmutable` par défaut.
 | `$formats` | `list<string>` | `[]` | Formats de date PHP essayés dans l'ordre, avec ou sans heure : `d/m/Y`, `d/m/Y H:i`, `d/m/Y H:i:s`, `Y-m-d\TH:i:sP`, `Ymd`, `d.m.y`, `j F Y`… |
 | `$timezone` | `string` | `'UTC'` | Fuseau horaire des valeurs sans décalage explicite. |
 | `$outputTimezone` | `?string` | `null` | Fuseau horaire vers lequel le résultat est converti. |
-| `$time` | `string` | `'keep'` | Forcer l'heure : `keep`, `start_of_day`, `end_of_day`, `noon` ou `HH:MM[:SS]`. |
+| `$time` | `TimeOfDay` | `TimeOfDay::Keep` | Forcer l'heure : `keep`, `start_of_day`, `end_of_day`, `noon`, ou `fixed` (avec `$fixedTime`). |
+| `$fixedTime` | `?string` | `null` | L'heure `HH:MM[:SS]`, obligatoire avec `TimeOfDay::Fixed` et seulement avec lui. |
 | `$strict` | `bool` | `true` | Refuser les dates débordantes (`31/02/2024`, `15/13/2024`). |
 | `$replacements` | `array<string, string>` | `[]` | Remplacements insensibles à la casse appliqués d'abord, par exemple les mois en français `{"janvier": "January"}`. |
 | `$nativeFallback` | `bool` | `false` | Essayer en dernier l'analyse libre de PHP (`"2024-01-15 10:00"`, `"next monday"`). |

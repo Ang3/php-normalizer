@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `DateNormalizer::$time` is an enum, `TimeOfDay` (`keep`, `start_of_day`, `end_of_day`, `noon`, `fixed`); a fixed time
+  is given by the new `$fixedTime` parameter (`"HH:MM[:SS]"`), required with `TimeOfDay::Fixed`.
 - The documentation presents the normalizers as a standalone library, without reference to any consumer.
 
 ## [0.1.0] - 2026-12-14

@@ -30,7 +30,7 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  * the separators between digits ("15 / 01 / 2024").
  *
  * $timezone applies to the values without an explicit offset; $outputTimezone converts the result. $time then
- * forces the time: "keep", "start_of_day", "end_of_day", "noon" or "HH:MM[:SS]". With $strict (default), overflowing
+ * forces the time (TimeOfDay): kept, start or end of the day, noon, or $fixedTime ("HH:MM[:SS]") with TimeOfDay::Fixed. With $strict (default), overflowing
  * dates such as 31/02 are rejected. $min / $max bound the result (any date understood by PHP, e.g. "1900-01-01" or
  * "+10 years"). $output: "datetime" (DateTimeImmutable), "string" (formatted with $outputFormat) or "timestamp".
  *
@@ -46,7 +46,8 @@ final class DateNormalizer extends AbstractNormalizer
         private readonly array $formats = [],
         private readonly string $timezone = 'UTC',
         private readonly ?string $outputTimezone = null,
-        private readonly string $time = 'keep',
+        private readonly TimeOfDay $time = TimeOfDay::Keep,
+        private readonly ?string $fixedTime = null,
         private readonly bool $strict = true,
         private readonly array $replacements = [],
         private readonly bool $nativeFallback = false,
@@ -60,7 +61,8 @@ final class DateNormalizer extends AbstractNormalizer
         self::assertStringMap('replacements', $replacements);
         self::assertTimezone('timezone', $timezone);
         self::assertTimezone('outputTimezone', $outputTimezone);
-        self::check(null !== self::parseTime($time), 'time', 'The time must be "keep", "start_of_day", "end_of_day", "noon" or "HH:MM[:SS]".');
+        self::check((TimeOfDay::Fixed === $time) === (null !== $fixedTime), 'fixedTime', 'A fixed time is required with TimeOfDay::Fixed, and only with it.');
+        self::check(null === $fixedTime || null !== self::parseFixedTime($fixedTime), 'fixedTime', 'The fixed time must be "HH:MM" or "HH:MM:SS".');
         self::assertNativeDate('min', $min);
         self::assertNativeDate('max', $max);
     }
@@ -100,9 +102,15 @@ final class DateNormalizer extends AbstractNormalizer
             $date = $date->setTimezone(new \DateTimeZone($outputTimezone));
         }
 
-        $time = self::parseTime($this->time);
+        $time = match ($this->time) {
+            TimeOfDay::Keep => null,
+            TimeOfDay::StartOfDay => [0, 0, 0],
+            TimeOfDay::EndOfDay => [23, 59, 59],
+            TimeOfDay::Noon => [12, 0, 0],
+            TimeOfDay::Fixed => self::parseFixedTime((string) $this->fixedTime),
+        };
 
-        if (\is_array($time)) {
+        if (null !== $time) {
             $date = $date->setTime(...$time);
         }
 
@@ -224,19 +232,13 @@ final class DateNormalizer extends AbstractNormalizer
     }
 
     /**
-     * @return array{int, int, int}|false|null the time to set, false to keep the time, null when the parameter is invalid
+     * @return array{int, int, int}|null the hours, minutes and seconds, null when the time is invalid
      */
-    private static function parseTime(string $time): array|false|null
+    private static function parseFixedTime(string $time): ?array
     {
-        return match ($time) {
-            'keep' => false,
-            'start_of_day' => [0, 0, 0],
-            'end_of_day' => [23, 59, 59],
-            'noon' => [12, 0, 0],
-            default => 1 === preg_match('/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $time, $matches)
-                ? [(int) $matches[1], (int) $matches[2], (int) ($matches[3] ?? 0)]
-                : null,
-        };
+        return 1 === preg_match('/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $time, $matches)
+            ? [(int) $matches[1], (int) $matches[2], (int) ($matches[3] ?? 0)]
+            : null;
     }
 
     private static function hasParsingWarnings(): bool

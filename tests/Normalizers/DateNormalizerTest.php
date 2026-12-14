@@ -40,8 +40,8 @@ final class DateNormalizerTest extends TestCase
         yield 'time noon' => ['15/01/2024', ['formats' => ['d/m/Y'], 'time' => 'noon'], '2024-01-15T12:00:00+00:00'];
         yield 'time end of day' => ['15/01/2024', ['formats' => ['d/m/Y'], 'time' => 'end_of_day'], '2024-01-15T23:59:59+00:00'];
         yield 'time start of day' => ['15/01/2024 18:00', ['formats' => ['d/m/Y H:i'], 'time' => 'start_of_day'], '2024-01-15T00:00:00+00:00'];
-        yield 'explicit time' => ['15/01/2024', ['formats' => ['d/m/Y'], 'time' => '08:30'], '2024-01-15T08:30:00+00:00'];
-        yield 'explicit time with seconds' => ['15/01/2024', ['formats' => ['d/m/Y'], 'time' => '08:30:15'], '2024-01-15T08:30:15+00:00'];
+        yield 'explicit time' => ['15/01/2024', ['formats' => ['d/m/Y'], 'time' => 'fixed', 'fixed_time' => '08:30'], '2024-01-15T08:30:00+00:00'];
+        yield 'explicit time with seconds' => ['15/01/2024', ['formats' => ['d/m/Y'], 'time' => 'fixed', 'fixed_time' => '08:30:15'], '2024-01-15T08:30:15+00:00'];
         yield 'serial 1900' => [45306, ['spreadsheet_serial' => '1900'], '2024-01-15T00:00:00+00:00'];
         yield 'serial 1900 with time' => [45306.75, ['spreadsheet_serial' => '1900'], '2024-01-15T18:00:00+00:00'];
         yield 'serial 1900 before the leap year bug' => [59, ['spreadsheet_serial' => '1900'], '1900-02-28T00:00:00+00:00'];
@@ -128,7 +128,9 @@ final class DateNormalizerTest extends TestCase
     {
         yield 'timezone' => [['timezone' => 'Mars/Olympus'], 'timezone'];
         yield 'output timezone' => [['output_timezone' => 'Nowhere'], 'output_timezone'];
-        yield 'time' => [['time' => '25:00'], 'time'];
+        yield 'fixed time' => [['time' => 'fixed', 'fixed_time' => '25:00'], 'fixed_time'];
+        yield 'fixed time without fixed' => [['fixed_time' => '08:00'], 'fixed_time'];
+        yield 'fixed without time' => [['time' => 'fixed'], 'fixed_time'];
         yield 'spreadsheet system' => [['spreadsheet_serial' => '1910'], 'spreadsheet_serial'];
         yield 'min' => [['min' => 'not a date'], 'min'];
     }

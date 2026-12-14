@@ -174,7 +174,8 @@ Parses dates and date-times. Returns a `DateTimeImmutable` by default.
 | `$formats` | `list<string>` | `[]` | PHP date formats tried in order, with or without time: `d/m/Y`, `d/m/Y H:i`, `d/m/Y H:i:s`, `Y-m-d\TH:i:sP`, `Ymd`, `d.m.y`, `j F Y`... |
 | `$timezone` | `string` | `'UTC'` | Timezone of the values without explicit offset. |
 | `$outputTimezone` | `?string` | `null` | Timezone the result is converted to. |
-| `$time` | `string` | `'keep'` | Force the time: `keep`, `start_of_day`, `end_of_day`, `noon` or `HH:MM[:SS]`. |
+| `$time` | `TimeOfDay` | `TimeOfDay::Keep` | Force the time: `keep`, `start_of_day`, `end_of_day`, `noon`, or `fixed` (with `$fixedTime`). |
+| `$fixedTime` | `?string` | `null` | The time `HH:MM[:SS]`, required with `TimeOfDay::Fixed` and only with it. |
 | `$strict` | `bool` | `true` | Reject overflowing dates (`31/02/2024`, `15/13/2024`). |
 | `$replacements` | `array<string, string>` | `[]` | Case-insensitive replacements applied first, e.g. localized month names `{"janvier": "January"}`. |
 | `$nativeFallback` | `bool` | `false` | Finally try PHP's free-form parser (`"2024-01-15 10:00"`, `"next monday"`). |
